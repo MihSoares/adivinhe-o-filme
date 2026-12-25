@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adivinhe o Filme</title>
+<style>
+:root{--fundo:#17122b;--card:#251d45;--txt:#f6f3ff;--mut:#b4a9d6;--ouro:#ffc94a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--txt);font:16px/1.4 system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:20px 16px 48px}
+h1{text-align:center;color:var(--ouro);margin:8px 0 20px;font-size:28px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;text-align:center}
+input,button{width:100%;font:inherit;border:0;border-radius:12px;padding:14px;margin-top:8px}
+button{background:var(--ouro);color:#221700;font-weight:700;cursor:pointer}
+button.sec{background:#3b3166;color:var(--txt)}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grade button{margin:0}
+.filme{font-size:30px;font-weight:800;color:var(--ouro);margin:12px 0}
+.mut{color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse;text-align:left}
+td{padding:8px 4px;border-bottom:1px solid #3b3166;overflow-wrap:anywhere}
+td:last-child{text-align:right;font-weight:700}
+</style>
+</head>
+<body>
+<main><h1>🎬 Adivinhe o Filme</h1><div id="app"><div class="card">Carregando…</div></div></main>
+
+<script>
+// ===== CONFIGURAÇÃO DO FIREBASE =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDVDT-BEC9Sub1dGiiAeTqtoRNA2T3lITE",
+  authDomain: "adivinhe-o-filme.firebaseapp.com",
+  databaseURL: "https://adivinhe-o-filme-default-rtdb.firebaseio.com",
+  projectId: "adivinhe-o-filme",
+  appId: "1:1007553195607:web:75592e59d2019d89177d12"
+};
+// =====================================================
+</script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+<script>
+const FILMES = {
+"👻 Terror":["O Exorcista","It: A Coisa","Invocação do Mal","Annabelle","O Chamado","Pânico","A Freira","O Iluminado","Jogos Mortais","Atividade Paranormal","Um Lugar Silencioso","Corra!","A Hora do Pesadelo","Sexta-Feira 13","Halloween","A Órfã","M3GAN","Brinquedo Assassino","Sorria","Premonição","A Bruxa de Blair","O Bebê de Rosemary","Poltergeist","Carrie, a Estranha","Cemitério Maldito","A Profecia","Os Outros","A Entidade","Quando as Luzes se Apagam","Não Respire","A Casa de Cera","Pânico na Floresta","O Albergue","Arraste-me para o Inferno","A Morte do Demônio","Guerra Mundial Z","Extermínio","Drácula","Frankenstein","It: Capítulo Dois","Nós","A Forca","Ouija","O Telefone Preto","Fale Comigo","A Substância","Terrifier","Invasão Zumbi","Rec","Madrugada dos Mortos"],
+"😂 Comédia":["As Branquelas","Se Beber, Não Case!","Todo Mundo em Pânico","Gente Grande","O Máskara","Debi & Lóide","Esqueceram de Mim","Click","Meninas Malvadas","Escola de Rock","Uma Noite no Museu","Como Se Fosse a Primeira Vez","O Mentiroso","Todo Poderoso","Legalmente Loira","O Diabo Veste Prada","De Repente 30","Norbit","A Ressaca","Vizinhos","Marley & Eu","O Pestinha","Um Tira da Pesada","Meu Primeiro Amor","Dr. Dolittle","Vovó... Zona","Quero Matar Meu Chefe","Missão Madrinha de Casamento","As Patricinhas de Beverly Hills","Curtindo a Vida Adoidado","American Pie","O Paizão","Jumanji","Zohan: O Agente Bom de Corte","Juntos e Misturados","Sim Senhor","Ace Ventura","Quem Vai Ficar com Mary?","Corra que a Polícia Vem Aí","Os Caça-Fantasmas","Uma Babá Quase Perfeita","A Creche do Papai","O Pai da Noiva","Miss Simpatia","A Nova Cinderela","Beethoven","Free Guy","Barbie"],
+"💥 Ação":["Velozes e Furiosos","Missão: Impossível","John Wick","O Exterminador do Futuro","Matrix","Gladiador","Rambo","Rocky","Top Gun: Maverick","Busca Implacável","Indiana Jones","007","Piratas do Caribe","Tropa de Elite","A Múmia","Sr. & Sra. Smith","Duro de Matar","Mad Max","Homens de Honra","O Protetor","Carga Explosiva","A Identidade Bourne","Kingsman","Os Mercenários","Kill Bill","300","Coração Valente","Troia","O Último Samurai","O Máscara do Zorro","Bad Boys","A Hora do Rush","Uncharted","Tomb Raider","As Panteras","Resident Evil","Creed","O Grande Dragão Branco","Karatê Kid","Invasão à Casa Branca","Sniper Americano","O Resgate do Soldado Ryan","Django Livre","Atômica","Robin Hood","O Regresso","Armageddon","Twister"],
+"🦸 Heróis":["Homem-Aranha","Homem de Ferro","Os Vingadores","Pantera Negra","Thor","Capitão América","Hulk","Deadpool","Mulher-Maravilha","Batman","Superman","Aquaman","Flash","X-Men","Wolverine","Doutor Estranho","Guardiões da Galáxia","Homem-Formiga","Venom","Esquadrão Suicida","Quarteto Fantástico","Capitã Marvel","Shazam!","Logan","Coringa","Blade","Demolidor","Elektra","Mulher-Gato","Lanterna Verde","Motoqueiro Fantasma","Hellboy","As Tartarugas Ninja","Power Rangers","O Justiceiro","Liga da Justiça","Adão Negro","Besouro Azul","Eternos","Viúva Negra","Shang-Chi","Morbius","Hancock","Kick-Ass","Watchmen","Super Escola de Heróis","Minha Super Ex-Namorada","Besouro Verde"],
+"🏰 Disney/Animação":["Branca de Neve e os Sete Anões","Cinderela","A Bela Adormecida","A Pequena Sereia","A Bela e a Fera","Aladdin","Pocahontas","Mulan","A Princesa e o Sapo","Enrolados","Valente","Frozen","Moana","Toy Story","Procurando Nemo","Procurando Dory","Carros","Monstros S.A.","Os Incríveis","Ratatouille","WALL-E","Up: Altas Aventuras","Divertida Mente","Viva: A Vida é uma Festa","Encanto","Zootopia","Lilo & Stitch","Detona Ralph","Operação Big Hero","Tarzan","Hércules","Vida de Inseto","A Nova Onda do Imperador","Irmão Urso","O Galinho Chicken Little","Bolt","Tinker Bell","Aviões","Raya e o Último Dragão","O Bom Dinossauro","Dois Irmãos","Soul","Luca","Red: Crescer é uma Fera","Elementos","Wish","Lightyear","Atlantis","Dinossauro","Planeta do Tesouro","A Família do Futuro","Mundo Estranho"],
+"🧸 Outras animações":["Shrek","Madagascar","A Era do Gelo","Kung Fu Panda","Como Treinar o Seu Dragão","Meu Malvado Favorito","Minions","Rio","Hotel Transilvânia","A Fuga das Galinhas","Os Sem-Floresta","Happy Feet","Bee Movie","Megamente","O Espanta Tubarões","Gato de Botas","Os Croods","Sing","Pets: A Vida Secreta dos Bichos","O Poderoso Chefinho","Trolls","Os Smurfs","Alvin e os Esquilos","Stuart Little","Garfield","Bob Esponja","Tá Dando Onda","Robôs","A Casa Monstro","Coraline","O Expresso Polar","Homem-Aranha no Aranhaverso","Super Mario Bros.","Angry Birds","Emoji: O Filme","Lorax","Horton e o Mundo dos Quem!","Spirit","O Príncipe do Egito","Festa no Céu"],
+"💘 Romance":["Titanic","Diário de uma Paixão","A Culpa é das Estrelas","Como Eu Era Antes de Você","Uma Linda Mulher","La La Land","Crepúsculo","10 Coisas que Eu Odeio em Você","Ghost: Do Outro Lado da Vida","Dirty Dancing","A Proposta","Um Amor para Recordar","A Barraca do Beijo","Para Todos os Garotos que Já Amei","É Assim que Acaba","Cinquenta Tons de Cinza","Simplesmente Amor","Orgulho e Preconceito","P.S. Eu Te Amo","Casablanca","Grease","Querido John","Um Lugar Chamado Notting Hill","O Casamento do Meu Melhor Amigo","Como Perder um Homem em 10 Dias","Letra e Música","Escrito nas Estrelas","A Última Música","Noivas em Guerra","Amor e Outras Drogas","Se Eu Ficar","Cidade dos Anjos","Romeu e Julieta","O Guarda-Costas","A Lagoa Azul","After","Meu Primeiro Amor","Amizade Colorida","Sexo sem Compromisso","Questão de Tempo","A Cinco Passos de Você","Todos Menos Você","Nasce Uma Estrela","Mensagem para Você","Antes que Termine o Dia","O Amor Não Tira Férias"],
+"🔍 Suspense":["O Sexto Sentido","O Silêncio dos Inocentes","Ilha do Medo","Garota Exemplar","Clube da Luta","O Poço","Fragmentado","Bird Box","Parasita","Psicose","Tubarão","Cisne Negro","Entre Facas e Segredos","Seven: Os Sete Crimes Capitais","Os Suspeitos","Janela Indiscreta","Os Pássaros","A Órfã","O Quarto do Pânico","A Vila","Sinais","Corpo Fechado","Amnésia","O Código Da Vinci","Anjos e Demônios","Plano de Voo","Buscando...","Rua Cloverfield, 10","Zodíaco","Atração Fatal","Instinto Selvagem","O Colecionador de Ossos","A Mão que Balança o Berço","Dormindo com o Inimigo","O Homem Invisível","Águas Rasas","Enterrado Vivo","Por um Fio","Identidade","O Grande Truque","Um Crime de Mestre","Jogos de Poder","A Empregada"],
+"🚀 Ficção científica":["Star Wars","Jurassic Park","E.T.: O Extraterrestre","De Volta para o Futuro","Interestelar","A Origem","Avatar","Godzilla","King Kong","Homens de Preto","Transformers","Planeta dos Macacos","Jogos Vorazes","Divergente","Maze Runner","Eu Sou a Lenda","Perdido em Marte","Alien","Duna","Gravidade","Eu, Robô","Independence Day","Blade Runner","Tron","Elysium","No Limite do Amanhã","Passageiros","A Chegada","Ex Machina","Ela","O Quinto Elemento","MIB 3","Guerra dos Mundos","Armageddon","O Dia Depois de Amanhã","2012","Círculo de Fogo","WALL-E","Gigantes de Aço","Jogador Nº 1","Minority Report","O Show de Truman","Efeito Borboleta","O Preço do Amanhã","Lucy","Robocop","Star Trek","Contato"],
+"🇧🇷 Nacionais":["O Auto da Compadecida","Cidade de Deus","Tropa de Elite","Minha Mãe é uma Peça","Central do Brasil","Ainda Estou Aqui","Se Eu Fosse Você","2 Filhos de Francisco","Lisbela e o Prisioneiro","Carandiru","Até que a Sorte nos Separe","De Pernas pro Ar","Turma da Mônica: Laços","O Menino Maluquinho","Nosso Lar","Minha Mãe é uma Peça 2","Os Normais","O Homem do Futuro","Cazuza","Olga","Meu Passado Me Condena","Loucas pra Casar","Fala Sério, Mãe!","Os Farofeiros","Vai que Cola","Tainá","O Palhaço","Zuzu Angel","Gonzaga: De Pai pra Filho","Somos Tão Jovens","Faroeste Caboclo","Elis","Minha Vida em Marte","Mamonas Assassinas","Nosso Sonho","O Cheiro do Ralo","Dona Flor e Seus Dois Maridos","O Pagador de Promessas","Xuxa e os Duendes","Os Saltimbancos Trapalhões"]
+};
+const MIX = "🎲 Misturado";
+const app = document.getElementById("app");
+const guardar = (k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const ler = k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const eu = ler("jogadorId") || "j"+Math.random().toString(36).slice(2,10);
+guardar("jogadorId",eu);
+// código do título: marca como usado sem deixar o nome à mostra no banco
+const chave = t=>"f"+[...t.normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase()].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);
+let sala = (new URLSearchParams(location.search).get("sala")||"").toUpperCase().replace(/[^A-Z]/g,"");
+let ref, dados;
+
+function el(tag,texto,classe){const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(classe)e.className=classe;return e}
+function botao(texto,acao,classe){const b=el("button",texto,classe);b.onclick=acao;return b}
+function card(...filhos){const c=el("div",null,"card");c.append(...filhos);return c}
+const falhou = e=>alert("Não consegui salvar. Confira a internet e tente de novo.\n"+e.message);
+
+function ordem(r){return Object.entries(r.jogadores||{}).sort((a,b)=>a[1].entrou-b[1].entrou||a[0].localeCompare(b[0])).map(x=>x[0])}
+function proximo(r){const o=ordem(r);return o[(o.indexOf(r.vez)+1)%o.length]}
+function meuFilme(r){try{const f=JSON.parse(ler("filme"));return f&&f.sala===sala&&f.rodada===r.rodada?f:null}catch(e){return null}}
+
+function sortear(cat,evitar){
+  const lista = cat===MIX ? [...new Set(Object.values(FILMES).flat())] : FILMES[cat];
+  const usados = dados.usados||{};
+  const livres = lista.filter(t=>!usados[chave(t)] && t!==evitar);
+  if(!livres.length) return alert("Os filmes dessa categoria já saíram todos nesta sala.");
+  const titulo = livres[Math.floor(Math.random()*livres.length)];
+  // o título fica só neste celular até a rodada acabar
+  guardar("filme",JSON.stringify({sala,rodada:dados.rodada,cat,titulo}));
+  ref.child("usados/"+chave(titulo)).set(true).catch(falhou);
+  ref.update({categoria:cat}).catch(falhou);
+  desenhar();
+}
+
+function encerrar(vencedor){
+  const rodada = dados.rodada, f = meuFilme(dados);
+  ref.transaction(r=>{
+    if(!r) return r;
+    if(r.rodada!==rodada) return; // já foi encerrada
+    const quem = r.jogadores[r.vez];
+    if(vencedor){
+      r.jogadores[vencedor].pontos += 2;
+      quem.pontos += 1;
+      r.ultimo = r.jogadores[vencedor].nome+" acertou"+(f?": "+f.titulo:"")+" (+2) · "+quem.nome+" +1";
+    } else r.ultimo = "Ninguém acertou"+(f?": "+f.titulo:"");
+    r.vez = proximo(r); r.rodada++; r.categoria = null;
+    return r;
+  }).catch(falhou);
+}
+
+function placar(){
+  const t=el("table");
+  Object.entries(dados.jogadores).sort((a,b)=>b[1].pontos-a[1].pontos).forEach(([id,j],i)=>{
+    const tr=el("tr");
+    tr.append(el("td",(i+1)+"º "+j.nome+(id===eu?" (você)":"")),el("td",j.pontos+" pts"));
+    t.append(tr);
+  });
+  return card(el("strong","Placar"),t);
+}
+
+function convite(){
+  const link = location.origin+location.pathname+"?sala="+sala;
+  const b = botao("Convidar (copiar link)",async()=>{
+    try{
+      if(navigator.share) await navigator.share({title:"Adivinhe o Filme",url:link});
+      else {await navigator.clipboard.writeText(link);b.textContent="Link copiado ✔"}
+    }catch(e){if(e.name!=="AbortError")prompt("Copie o link:",link)}
+  },"sec");
+  return card(el("div","Sala "+sala,"mut"),b);
+}
+
+function desenhar(){
+  if(!dados || !dados.jogadores || !dados.jogadores[eu]) return entrada();
+  const r=dados, quem=r.jogadores[r.vez], n=ordem(r).length;
+  const tela=[];
+  if(r.ultimo) tela.push(card(el("div",r.ultimo)));
+  if(n<2) tela.push(card(el("div","Esperando mais jogadores… envie o link!")));
+  else if(r.vez===eu){
+    const f=meuFilme(r);
+    if(!f){
+      const g=el("div",null,"grade");
+      [...Object.keys(FILMES),MIX].forEach(c=>g.append(botao(c,()=>sortear(c),"sec")));
+      tela.push(card(el("strong","Sua vez! Escolha a categoria"),el("p"),g));
+    } else {
+      const c=card(el("div",f.cat+" · só você vê","mut"),el("div",f.titulo,"filme"),el("div","Faça a mímica! Quem acertou?","mut"));
+      ordem(r).filter(id=>id!==eu).forEach(id=>c.append(botao("✔ "+r.jogadores[id].nome,()=>{
+        if(confirm(r.jogadores[id].nome+" acertou?")) encerrar(id)})));
+      c.append(botao("🔄 Trocar filme",()=>sortear(f.cat,f.titulo),"sec"),botao("Ninguém acertou",()=>encerrar(null),"sec"));
+      tela.push(c);
+    }
+  } else {
+    const c=card(el("div","Vez de","mut"),el("div",quem.nome,"filme"),el("div",r.categoria?"Categoria: "+r.categoria+". Chute em voz alta!":"Escolhendo a categoria…"));
+    c.append(botao("Pular a vez (se a pessoa saiu)",()=>{if(confirm("Pular a vez de "+quem.nome+"?"))encerrar(null)},"sec"));
+    tela.push(c);
+  }
+  tela.push(placar(),convite(),botao("Zerar placar",()=>{
+    if(!confirm("Zerar os pontos de todo mundo?"))return;
+    ref.transaction(x=>{if(!x)return x;Object.values(x.jogadores).forEach(j=>j.pontos=0);x.ultimo=null;return x}).catch(falhou);
+  },"sec"));
+  app.replaceChildren(...tela);
+}
+
+function entrada(){
+  if(app.querySelector("input")) return; // não apaga o que está sendo digitado
+  const nome=el("input");nome.placeholder="Seu nome";nome.maxLength=20;nome.value=ler("nome")||"";
+  const b=botao(sala?"Entrar na sala "+sala:"Criar sala",async()=>{
+    const n=nome.value.trim(); if(!n) return nome.focus();
+    guardar("nome",n); b.disabled=true;
+    try{
+      const jogador={nome:n,pontos:0,entrou:firebase.database.ServerValue.TIMESTAMP};
+      if(!sala){
+        const letras="ABCDEFGHJKLMNPQRSTUVWXYZ";
+        sala=Array.from({length:5},()=>letras[Math.floor(Math.random()*letras.length)]).join("");
+        history.replaceState(null,"","?sala="+sala);
+        await firebase.database().ref("salas/"+sala).set({vez:eu,rodada:1,jogadores:{[eu]:jogador}});
+        ouvir();
+      } else {
+        if(!dados||!dados.jogadores){b.disabled=false;return alert("Sala não encontrada. Confira o link.")}
+        await ref.child("jogadores/"+eu).set(jogador);
+      }
+    }catch(e){b.disabled=false;falhou(e)}
+  });
+  app.replaceChildren(card(el("strong","Como você quer ser chamado?"),nome,b));
+}
+
+function ouvir(){
+  ref=firebase.database().ref("salas/"+sala);
+  ref.on("value",s=>{dados=s.val();desenhar()},falhou);
+}
+
+if(Object.values(firebaseConfig).includes("COLE_AQUI"))
+  app.replaceChildren(card(el("strong","Falta configurar o Firebase"),el("p","Abra o arquivo index.html e cole a configuração do seu projeto no início do código.")));
+else { firebase.initializeApp(firebaseConfig); if(sala) ouvir(); else entrada(); }
+</script>
+</body>
+</html>
