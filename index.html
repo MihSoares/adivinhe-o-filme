@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Adivinhe o Filme</title>
+<title>Hora do Jogo</title>
 <style>
 :root{--fundo:#17122b;--card:#251d45;--txt:#f6f3ff;--mut:#b4a9d6;--ouro:#ffc94a}
 *{box-sizing:border-box}
@@ -21,10 +21,17 @@ button.sec{background:#3b3166;color:var(--txt)}
 table{width:100%;border-collapse:collapse;text-align:left}
 td{padding:8px 4px;border-bottom:1px solid #3b3166;overflow-wrap:anywhere}
 td:last-child{text-align:right;font-weight:700}
+.tempo{font-size:24px;font-weight:800;margin:6px 0}
+h2{font-size:21px;margin:10px 0}
+button:disabled{opacity:.55;cursor:default}
+button.certa{background:#4ade80;color:#052e16;opacity:1}
+button.link{background:none;color:var(--mut);text-decoration:underline;font-weight:400}
+button.mini{width:auto;padding:4px 8px;margin:0 0 0 8px;font-size:12px;background:#3b3166;color:var(--txt)}
+.campainha{background:#ff5d6c;color:#2b0308;font-size:22px;padding:20px}
 </style>
 </head>
 <body>
-<main><h1>🎬 Adivinhe o Filme</h1><div id="app"><div class="card">Carregando…</div></div></main>
+<main><h1>🎉 Hora do Jogo</h1><div id="app"><div class="card">Carregando…</div></div></main>
 
 <script>
 // ===== CONFIGURAÇÃO DO FIREBASE =====
@@ -40,150 +47,492 @@ const firebaseConfig = {
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
 <script>
-const FILMES = {
-"👻 Terror":["O Exorcista","It: A Coisa","Invocação do Mal","Annabelle","O Chamado","Pânico","A Freira","O Iluminado","Jogos Mortais","Atividade Paranormal","Um Lugar Silencioso","Corra!","A Hora do Pesadelo","Sexta-Feira 13","Halloween","A Órfã","M3GAN","Brinquedo Assassino","Sorria","Premonição","A Bruxa de Blair","O Bebê de Rosemary","Poltergeist","Carrie, a Estranha","Cemitério Maldito","A Profecia","Os Outros","A Entidade","Quando as Luzes se Apagam","Não Respire","A Casa de Cera","Pânico na Floresta","O Albergue","Arraste-me para o Inferno","A Morte do Demônio","Guerra Mundial Z","Extermínio","Drácula","Frankenstein","It: Capítulo Dois","Nós","A Forca","Ouija","O Telefone Preto","Fale Comigo","A Substância","Terrifier","Invasão Zumbi","Rec","Madrugada dos Mortos"],
-"😂 Comédia":["As Branquelas","Se Beber, Não Case!","Todo Mundo em Pânico","Gente Grande","O Máskara","Debi & Lóide","Esqueceram de Mim","Click","Meninas Malvadas","Escola de Rock","Uma Noite no Museu","Como Se Fosse a Primeira Vez","O Mentiroso","Todo Poderoso","Legalmente Loira","O Diabo Veste Prada","De Repente 30","Norbit","A Ressaca","Vizinhos","Marley & Eu","O Pestinha","Um Tira da Pesada","Meu Primeiro Amor","Dr. Dolittle","Vovó... Zona","Quero Matar Meu Chefe","Missão Madrinha de Casamento","As Patricinhas de Beverly Hills","Curtindo a Vida Adoidado","American Pie","O Paizão","Jumanji","Zohan: O Agente Bom de Corte","Juntos e Misturados","Sim Senhor","Ace Ventura","Quem Vai Ficar com Mary?","Corra que a Polícia Vem Aí","Os Caça-Fantasmas","Uma Babá Quase Perfeita","A Creche do Papai","O Pai da Noiva","Miss Simpatia","A Nova Cinderela","Beethoven","Free Guy","Barbie"],
-"💥 Ação":["Velozes e Furiosos","Missão: Impossível","John Wick","O Exterminador do Futuro","Matrix","Gladiador","Rambo","Rocky","Top Gun: Maverick","Busca Implacável","Indiana Jones","007","Piratas do Caribe","Tropa de Elite","A Múmia","Sr. & Sra. Smith","Duro de Matar","Mad Max","Homens de Honra","O Protetor","Carga Explosiva","A Identidade Bourne","Kingsman","Os Mercenários","Kill Bill","300","Coração Valente","Troia","O Último Samurai","O Máscara do Zorro","Bad Boys","A Hora do Rush","Uncharted","Tomb Raider","As Panteras","Resident Evil","Creed","O Grande Dragão Branco","Karatê Kid","Invasão à Casa Branca","Sniper Americano","O Resgate do Soldado Ryan","Django Livre","Atômica","Robin Hood","O Regresso","Armageddon","Twister"],
-"🦸 Heróis":["Homem-Aranha","Homem de Ferro","Os Vingadores","Pantera Negra","Thor","Capitão América","Hulk","Deadpool","Mulher-Maravilha","Batman","Superman","Aquaman","Flash","X-Men","Wolverine","Doutor Estranho","Guardiões da Galáxia","Homem-Formiga","Venom","Esquadrão Suicida","Quarteto Fantástico","Capitã Marvel","Shazam!","Logan","Coringa","Blade","Demolidor","Elektra","Mulher-Gato","Lanterna Verde","Motoqueiro Fantasma","Hellboy","As Tartarugas Ninja","Power Rangers","O Justiceiro","Liga da Justiça","Adão Negro","Besouro Azul","Eternos","Viúva Negra","Shang-Chi","Morbius","Hancock","Kick-Ass","Watchmen","Super Escola de Heróis","Minha Super Ex-Namorada","Besouro Verde"],
-"🏰 Disney/Animação":["Branca de Neve e os Sete Anões","Cinderela","A Bela Adormecida","A Pequena Sereia","A Bela e a Fera","Aladdin","Pocahontas","Mulan","A Princesa e o Sapo","Enrolados","Valente","Frozen","Moana","Toy Story","Procurando Nemo","Procurando Dory","Carros","Monstros S.A.","Os Incríveis","Ratatouille","WALL-E","Up: Altas Aventuras","Divertida Mente","Viva: A Vida é uma Festa","Encanto","Zootopia","Lilo & Stitch","Detona Ralph","Operação Big Hero","Tarzan","Hércules","Vida de Inseto","A Nova Onda do Imperador","Irmão Urso","O Galinho Chicken Little","Bolt","Tinker Bell","Aviões","Raya e o Último Dragão","O Bom Dinossauro","Dois Irmãos","Soul","Luca","Red: Crescer é uma Fera","Elementos","Wish","Lightyear","Atlantis","Dinossauro","Planeta do Tesouro","A Família do Futuro","Mundo Estranho"],
-"🧸 Outras animações":["Shrek","Madagascar","A Era do Gelo","Kung Fu Panda","Como Treinar o Seu Dragão","Meu Malvado Favorito","Minions","Rio","Hotel Transilvânia","A Fuga das Galinhas","Os Sem-Floresta","Happy Feet","Bee Movie","Megamente","O Espanta Tubarões","Gato de Botas","Os Croods","Sing","Pets: A Vida Secreta dos Bichos","O Poderoso Chefinho","Trolls","Os Smurfs","Alvin e os Esquilos","Stuart Little","Garfield","Bob Esponja","Tá Dando Onda","Robôs","A Casa Monstro","Coraline","O Expresso Polar","Homem-Aranha no Aranhaverso","Super Mario Bros.","Angry Birds","Emoji: O Filme","Lorax","Horton e o Mundo dos Quem!","Spirit","O Príncipe do Egito","Festa no Céu"],
-"💘 Romance":["Titanic","Diário de uma Paixão","A Culpa é das Estrelas","Como Eu Era Antes de Você","Uma Linda Mulher","La La Land","Crepúsculo","10 Coisas que Eu Odeio em Você","Ghost: Do Outro Lado da Vida","Dirty Dancing","A Proposta","Um Amor para Recordar","A Barraca do Beijo","Para Todos os Garotos que Já Amei","É Assim que Acaba","Cinquenta Tons de Cinza","Simplesmente Amor","Orgulho e Preconceito","P.S. Eu Te Amo","Casablanca","Grease","Querido John","Um Lugar Chamado Notting Hill","O Casamento do Meu Melhor Amigo","Como Perder um Homem em 10 Dias","Letra e Música","Escrito nas Estrelas","A Última Música","Noivas em Guerra","Amor e Outras Drogas","Se Eu Ficar","Cidade dos Anjos","Romeu e Julieta","O Guarda-Costas","A Lagoa Azul","After","Meu Primeiro Amor","Amizade Colorida","Sexo sem Compromisso","Questão de Tempo","A Cinco Passos de Você","Todos Menos Você","Nasce Uma Estrela","Mensagem para Você","Antes que Termine o Dia","O Amor Não Tira Férias"],
-"🔍 Suspense":["O Sexto Sentido","O Silêncio dos Inocentes","Ilha do Medo","Garota Exemplar","Clube da Luta","O Poço","Fragmentado","Bird Box","Parasita","Psicose","Tubarão","Cisne Negro","Entre Facas e Segredos","Seven: Os Sete Crimes Capitais","Os Suspeitos","Janela Indiscreta","Os Pássaros","A Órfã","O Quarto do Pânico","A Vila","Sinais","Corpo Fechado","Amnésia","O Código Da Vinci","Anjos e Demônios","Plano de Voo","Buscando...","Rua Cloverfield, 10","Zodíaco","Atração Fatal","Instinto Selvagem","O Colecionador de Ossos","A Mão que Balança o Berço","Dormindo com o Inimigo","O Homem Invisível","Águas Rasas","Enterrado Vivo","Por um Fio","Identidade","O Grande Truque","Um Crime de Mestre","Jogos de Poder","A Empregada"],
-"🚀 Ficção científica":["Star Wars","Jurassic Park","E.T.: O Extraterrestre","De Volta para o Futuro","Interestelar","A Origem","Avatar","Godzilla","King Kong","Homens de Preto","Transformers","Planeta dos Macacos","Jogos Vorazes","Divergente","Maze Runner","Eu Sou a Lenda","Perdido em Marte","Alien","Duna","Gravidade","Eu, Robô","Independence Day","Blade Runner","Tron","Elysium","No Limite do Amanhã","Passageiros","A Chegada","Ex Machina","Ela","O Quinto Elemento","MIB 3","Guerra dos Mundos","Armageddon","O Dia Depois de Amanhã","2012","Círculo de Fogo","WALL-E","Gigantes de Aço","Jogador Nº 1","Minority Report","O Show de Truman","Efeito Borboleta","O Preço do Amanhã","Lucy","Robocop","Star Trek","Contato"],
-"🇧🇷 Nacionais":["O Auto da Compadecida","Cidade de Deus","Tropa de Elite","Minha Mãe é uma Peça","Central do Brasil","Ainda Estou Aqui","Se Eu Fosse Você","2 Filhos de Francisco","Lisbela e o Prisioneiro","Carandiru","Até que a Sorte nos Separe","De Pernas pro Ar","Turma da Mônica: Laços","O Menino Maluquinho","Nosso Lar","Minha Mãe é uma Peça 2","Os Normais","O Homem do Futuro","Cazuza","Olga","Meu Passado Me Condena","Loucas pra Casar","Fala Sério, Mãe!","Os Farofeiros","Vai que Cola","Tainá","O Palhaço","Zuzu Angel","Gonzaga: De Pai pra Filho","Somos Tão Jovens","Faroeste Caboclo","Elis","Minha Vida em Marte","Mamonas Assassinas","Nosso Sonho","O Cheiro do Ralo","Dona Flor e Seus Dois Maridos","O Pagador de Promessas","Xuxa e os Duendes","Os Saltimbancos Trapalhões"]
+const L=s=>s.split("|");
+const MIMICA={
+"🎬 Filmes":{
+"Terror":L("It: A Coisa|Invocação do Mal|Annabelle|A Freira|O Chamado|Pânico|O Exorcista|Um Lugar Silencioso|Sorria|M3GAN|Brinquedo Assassino|Jogos Mortais|Atividade Paranormal|Premonição|Sexta-Feira 13|Halloween|A Órfã|Corra!|Invasão Zumbi|Terrifier|Fale Comigo|Guerra Mundial Z|A Hora do Pesadelo|O Telefone Preto"),
+"Comédia":L("As Branquelas|Se Beber, Não Case!|Todo Mundo em Pânico|Gente Grande|O Máskara|Esqueceram de Mim|Click|Meninas Malvadas|Escola de Rock|Uma Noite no Museu|Como Se Fosse a Primeira Vez|O Mentiroso|Todo Poderoso|Legalmente Loira|O Diabo Veste Prada|De Repente 30|Barbie|Jumanji|Marley & Eu|Zohan: O Agente Bom de Corte|Juntos e Misturados|Free Guy|Vovó... Zona|As Patricinhas de Beverly Hills"),
+"Ação":L("Velozes e Furiosos|Missão: Impossível|John Wick|O Exterminador do Futuro|Matrix|Gladiador|Rambo|Rocky|Top Gun: Maverick|Busca Implacável|Indiana Jones|007|Piratas do Caribe|Tropa de Elite|A Múmia|Creed|Karatê Kid|Kingsman|Carga Explosiva|Os Mercenários|Resident Evil|Uncharted|Mad Max|Bad Boys"),
+"Heróis":L("Homem-Aranha|Homem de Ferro|Os Vingadores|Pantera Negra|Thor|Capitão América|Hulk|Deadpool|Mulher-Maravilha|Batman|Superman|Aquaman|Flash|X-Men|Wolverine|Doutor Estranho|Guardiões da Galáxia|Homem-Formiga|Venom|Esquadrão Suicida|Shazam!|Capitã Marvel|Coringa|As Tartarugas Ninja"),
+"Animados":L("Branca de Neve|Cinderela|A Pequena Sereia|A Bela e a Fera|Aladdin|O Rei Leão|Mulan|Enrolados|Valente|Frozen|Moana|Encanto|Toy Story|Procurando Nemo|Carros|Monstros S.A.|Os Incríveis|Ratatouille|Up: Altas Aventuras|Divertida Mente|Viva: A Vida é uma Festa|Zootopia|Lilo & Stitch|Elementos|Red: Crescer é uma Fera|Shrek|Madagascar|A Era do Gelo|Kung Fu Panda|Como Treinar o Seu Dragão|Meu Malvado Favorito|Minions|Rio|Hotel Transilvânia|Os Croods|Sing|Pets: A Vida Secreta dos Bichos|O Poderoso Chefinho|Trolls|Os Smurfs|Bob Esponja|Super Mario Bros.|Homem-Aranha no Aranhaverso|Gato de Botas"),
+"Romance":L("Titanic|Diário de uma Paixão|A Culpa é das Estrelas|Como Eu Era Antes de Você|Uma Linda Mulher|La La Land|Crepúsculo|10 Coisas que Eu Odeio em Você|A Barraca do Beijo|Para Todos os Garotos que Já Amei|É Assim que Acaba|Cinquenta Tons de Cinza|A Proposta|Um Amor para Recordar|After|A Cinco Passos de Você|Todos Menos Você|Nasce Uma Estrela|Querido John|Dirty Dancing"),
+"Suspense":L("O Sexto Sentido|Ilha do Medo|Garota Exemplar|Clube da Luta|O Poço|Fragmentado|Bird Box|Parasita|Tubarão|Cisne Negro|Entre Facas e Segredos|A Empregada|O Código Da Vinci|Buscando...|O Homem Invisível"),
+"Ficção científica":L("Star Wars|Jurassic Park|E.T.: O Extraterrestre|De Volta para o Futuro|Interestelar|A Origem|Avatar|Godzilla|King Kong|Homens de Preto|Transformers|Planeta dos Macacos|Jogos Vorazes|Divergente|Maze Runner|Duna|Eu Sou a Lenda|Gravidade"),
+"Nacionais":L("O Auto da Compadecida|Cidade de Deus|Tropa de Elite|Minha Mãe é uma Peça|Ainda Estou Aqui|Se Eu Fosse Você|2 Filhos de Francisco|Lisbela e o Prisioneiro|Carandiru|Até que a Sorte nos Separe|De Pernas pro Ar|Turma da Mônica: Laços|Os Farofeiros|Nosso Lar|Mamonas Assassinas|Fala Sério, Mãe!")
+},
+"📺 Séries":{
+"Comédia":L("Friends|Eu, a Patroa e as Crianças|Todo Mundo Odeia o Chris|Chaves|Chapolin|Um Maluco no Pedaço|The Office|The Big Bang Theory|Brooklyn Nine-Nine|Modern Family|How I Met Your Mother|Os Feiticeiros de Waverly Place|Hannah Montana|iCarly|A Grande Família|Vai que Cola"),
+"Drama":L("Grey's Anatomy|Breaking Bad|Bridgerton|Euphoria|This Is Us|Elite|Rebelde|The Crown|Gossip Girl|Downton Abbey|13 Reasons Why|The Good Doctor|House|Anne com um E|Ginny e Georgia|O Verão que Mudou Minha Vida"),
+"Ação e aventura":L("La Casa de Papel|Game of Thrones|Round 6|The Boys|Vikings|The Walking Dead|The Mandalorian|Prison Break|Lost|Outer Banks|Cobra Kai|The Witcher|Loki|Peaky Blinders|The Last of Us|A Casa do Dragão|One Piece|Lupin"),
+"Suspense e terror":L("Stranger Things|Wandinha|Dark|Você|Black Mirror|The Vampire Diaries|Supernatural|Teen Wolf|CSI|Sherlock|Dexter|Pretty Little Liars|Lúcifer|American Horror Story|Ruptura|Como Defender um Assassino"),
+"Desenhos":L("Os Simpsons|Bob Esponja|Tom e Jerry|Scooby-Doo|Peppa Pig|Patrulha Canina|Dragon Ball|Naruto|Pokémon|As Meninas Superpoderosas|O Laboratório de Dexter|Ben 10|Hora de Aventura|Masha e o Urso|Galinha Pintadinha|Turma da Mônica|Phineas e Ferb|Os Padrinhos Mágicos|Pica-Pau|Caverna do Dragão"),
+"Novelas e nacionais":L("Avenida Brasil|Pantanal|O Clone|Carrossel|Chiquititas|Malhação|Caminho das Índias|Senhora do Destino|Vale Tudo|Cheias de Charme|3%|Sintonia|Bom Dia, Verônica|Castelo Rá-Tim-Bum|Sítio do Picapau Amarelo|Tapas & Beijos")
+},
+"🎵 Músicas":{
+"Pop internacional":L("Thriller|Billie Jean|Single Ladies|Shake It Off|Firework|Baby|Despacito|Shape of You|Bad Romance|Poker Face|Flowers|Waka Waka|Macarena|Let It Go|Uptown Funk|Happy|Gangnam Style|Barbie Girl|Wrecking Ball|Umbrella"),
+"Sertanejo":L("Evidências|É o Amor|Ai Se Eu Te Pego|Boate Azul|Fio de Cabelo|Pense em Mim|Infiel|Medo Bobo|Balada Boa|Chora, Me Liga|Camaro Amarelo|Fada|Meteoro|50 Reais|Leão|Nocaute"),
+"Pagode e samba":L("Deixa Acontecer|Trem das Onze|Deixa a Vida Me Levar|Aquarela do Brasil|Cheia de Manias|Que Se Chama Amor|Depois do Prazer|Temporal|Coração Radiante|Lancinho|Péssimo Negócio|Vou Festejar|Mulheres|Sorriso Aberto"),
+"Funk e hits":L("Show das Poderosas|Envolver|Vai Malandra|Ela Só Quer Paz|Baile de Favela|Deu Onda|Bum Bum Tam Tam|Cerol na Mão|Ragatanga|Dança da Motinha|Beijinho no Ombro|Rap da Felicidade|Amor de Chocolate|Tá Tranquilo, Tá Favorável"),
+"Rock e MPB":L("Anna Júlia|Pais e Filhos|Eduardo e Mônica|Faroeste Caboclo|Garota de Ipanema|Sozinho|Ovelha Negra|Exagerado|Robocop Gay|Pelados em Santos|Bohemian Rhapsody|We Will Rock You|Yellow Submarine|Smells Like Teen Spirit|Aquarela|Asa Branca")
+},
+"📦 Objetos":L("Guarda-chuva|Escova de dentes|Tesoura|Martelo|Vassoura|Ferro de passar|Liquidificador|Secador de cabelo|Telefone|Controle remoto|Óculos|Relógio|Chave|Mochila|Cadeira|Espelho|Travesseiro|Ventilador|Aspirador de pó|Máquina de lavar|Micro-ondas|Geladeira|Frigideira|Panela de pressão|Garfo|Canudo|Pente|Batom|Câmera fotográfica|Violão|Bateria|Microfone|Bicicleta|Skate|Patins|Bola|Raquete|Lanterna|Vela|Escada|Serrote|Furadeira|Grampeador|Lápis|Borracha|Teclado|Fone de ouvido|Cortador de unha|Termômetro|Seringa|Balança|Rede|Pipa|Ioiô|Bambolê|Extintor|Regador|Mangueira|Rodo|Pregador de roupa"),
+"🐾 Animais":L("Cachorro|Gato|Cavalo|Vaca|Porco|Galinha|Galo|Pato|Ovelha|Cabra|Coelho|Rato|Macaco|Gorila|Leão|Tigre|Elefante|Girafa|Zebra|Canguru|Urso|Panda|Lobo|Raposa|Cobra|Jacaré|Tartaruga|Sapo|Tubarão|Baleia|Golfinho|Polvo|Caranguejo|Água-viva|Pinguim|Águia|Coruja|Papagaio|Pavão|Flamingo|Avestruz|Morcego|Aranha|Abelha|Borboleta|Formiga|Mosquito|Caracol|Preguiça|Tatu|Camelo|Rinoceronte|Hipopótamo|Foca|Esquilo|Peru|Burro|Camaleão")
 };
-const MIX = "🎲 Misturado";
-const app = document.getElementById("app");
-const guardar = (k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const ler = k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const eu = ler("jogadorId") || "j"+Math.random().toString(36).slice(2,10);
-guardar("jogadorId",eu);
-// código do título: marca como usado sem deixar o nome à mostra no banco
-const chave = t=>"f"+[...t.normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase()].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);
-let sala = (new URLSearchParams(location.search).get("sala")||"").toUpperCase().replace(/[^A-Z]/g,"");
-let ref, dados;
+// pergunta, resposta certa, 4 erradas
+const PERGUNTAS={
+"🎬 Filmes":[
+"Quem é o protagonista de Harry Potter?|Harry Potter|Rony Weasley|Draco Malfoy|Frodo|Percy Jackson",
+"Qual é o nome do navio que afunda no filme de 1997?|Titanic|Olympic|Pérola Negra|Poseidon|Queen Mary",
+"Como se chama o cowboy de Toy Story?|Woody|Buzz|Andy|Sid|Jessie",
+"Qual é o nome do leão filho de Mufasa?|Simba|Scar|Nala|Kovu|Timão",
+"Em Frozen, quem tem poderes de gelo?|Elsa|Anna|Olaf|Kristoff|Rapunzel",
+"Que peixe o pai procura em um famoso filme da Pixar?|Nemo|Dory|Marlin|Flounder|Gill",
+"Qual é a cor de pele do Shrek?|Verde|Azul|Marrom|Cinza|Roxa",
+"Quem é o ator que faz Jack em Titanic?|Leonardo DiCaprio|Brad Pitt|Tom Cruise|Johnny Depp|Matt Damon",
+"Qual vilão usa uma manopla com joias nos Vingadores?|Thanos|Loki|Ultron|Duende Verde|Magneto",
+"Qual é a identidade do Homem de Ferro?|Tony Stark|Bruce Wayne|Steve Rogers|Peter Parker|Clark Kent",
+"Qual brinquedo é um patrulheiro espacial?|Buzz Lightyear|Woody|Rex|Slinky|Hamm",
+"Em qual filme um menino fica sozinho em casa no Natal?|Esqueceram de Mim|Milagre na Rua 34|O Grinch|Meu Primeiro Amor|Matilda",
+"Quem é o capitão pirata de Piratas do Caribe?|Jack Sparrow|Barba Negra|Capitão Gancho|Will Turner|Davy Jones",
+"Que rato quer ser chef em Paris?|Remy|Mickey|Stuart Little|Jerry|Ligeirinho",
+"Em que cidade começa a história de Crepúsculo?|Forks|Salem|Londres|Mystic Falls|Gotham",
+"Qual criança diz ver gente morta em O Sexto Sentido?|Cole|Kevin|Danny|Andy|Billy",
+"Como se chama o robô compactador de lixo da Pixar?|WALL-E|R2-D2|Baymax|Bender|EVA",
+"Quem é o monstro verde de um olho só em Monstros S.A.?|Mike Wazowski|Randall|Boo|Roz|Celia",
+"Em O Auto da Compadecida, quem é o amigo de Chicó?|João Grilo|Zé Pequeno|Capitão Nascimento|Severino|Eurico",
+"Que animal é o Po, de Kung Fu Panda?|Panda|Tigre|Urso-pardo|Macaco|Louva-a-deus"],
+"📺 Séries e desenhos":[
+"Onde mora o Bob Esponja?|Num abacaxi|Numa pedra|Numa concha|Num barco|Numa caverna",
+"Como se chama a cidade dos Simpsons?|Springfield|Quahog|South Park|Townsville|Gotham",
+"Qual é o nome do café de Friends?|Central Perk|MacLaren's|Luke's|Monk's|Peach Pit",
+"Em La Casa de Papel, como é chamado o líder do plano?|O Professor|Berlim|Denver|Tóquio|Rio",
+"Onde o Chaves costuma se esconder na vila?|Barril|Baú|Porão|Telhado|Carro",
+"Qual Pokémon é amarelo e acompanha o Ash?|Pikachu|Charmander|Bulbasaur|Squirtle|Meowth",
+"Qual é o nome da garota com poderes em Stranger Things?|Eleven|Max|Nancy|Robin|Joyce",
+"Que série tem a família Addams e a escola Nunca Mais?|Wandinha|Sabrina|Riverdale|Dark|Elite",
+"Quem é o pai da família em Breaking Bad que vira fabricante de drogas?|Walter White|Jesse Pinkman|Saul Goodman|Hank|Gus Fring",
+"Qual é a cor do Scooby-Doo?|Marrom|Branco|Preto|Cinza|Amarelo",
+"Que porquinha tem um irmão chamado George?|Peppa|Piggy|Babe|Olivia|Penélope",
+"Em que série há um jogo mortal de brincadeiras infantis?|Round 6|Dark|Lost|3%|Ruptura",
+"Quem é o ninja loiro que quer ser Hokage?|Naruto|Sasuke|Goku|Kakashi|Ichigo",
+"Qual série de hospital tem a médica Meredith?|Grey's Anatomy|House|The Good Doctor|ER|Sob Pressão",
+"Que gato vive correndo atrás de um rato chamado Jerry?|Tom|Garfield|Frajola|Félix|Manda-Chuva",
+"Qual personagem de Todo Mundo Odeia o Chris é a mãe dele?|Rochelle|Tonya|Jay|Vanessa|Kady",
+"Na Turma da Mônica, quem troca o R pelo L?|Cebolinha|Cascão|Magali|Chico Bento|Franjinha",
+"Qual novela tem as personagens Nina e Carminha?|Avenida Brasil|O Clone|Pantanal|Vale Tudo|A Favorita"],
+"🎵 Músicas":[
+"Quem é conhecido como o Rei do Pop?|Michael Jackson|Elvis Presley|Prince|Justin Bieber|Bruno Mars",
+"Quem canta Evidências, sucesso dos karaokês?|Chitãozinho & Xororó|Zezé Di Camargo & Luciano|Leandro & Leonardo|Jorge & Mateus|Bruno & Marrone",
+"Qual cantora brasileira lançou Envolver?|Anitta|Ludmilla|Iza|Pabllo Vittar|Luísa Sonza",
+"Qual banda cantava Pelados em Santos?|Mamonas Assassinas|Raimundos|Skank|Titãs|Charlie Brown Jr.",
+"Quem canta Shake It Off?|Taylor Swift|Katy Perry|Ariana Grande|Miley Cyrus|Selena Gomez",
+"Qual era a banda de Freddie Mercury?|Queen|The Beatles|Kiss|Nirvana|U2",
+"De qual banda Renato Russo era vocalista?|Legião Urbana|Barão Vermelho|Titãs|Paralamas do Sucesso|Capital Inicial",
+"Quem canta Despacito ao lado de Daddy Yankee?|Luis Fonsi|Maluma|J Balvin|Enrique Iglesias|Ricky Martin",
+"Qual cantora é chamada de Rainha da Sofrência?|Marília Mendonça|Simone Mendes|Maiara|Paula Fernandes|Naiara Azevedo",
+"Qual grupo é formado por John, Paul, George e Ringo?|The Beatles|The Rolling Stones|ABBA|Bee Gees|One Direction",
+"Quem canta Ai Se Eu Te Pego?|Michel Teló|Gusttavo Lima|Luan Santana|Wesley Safadão|Cristiano Araújo",
+"Qual cantor é conhecido como O Embaixador?|Gusttavo Lima|Luan Santana|Leonardo|Zé Neto|Daniel",
+"Qual cantora lançou Single Ladies?|Beyoncé|Rihanna|Shakira|Lady Gaga|Jennifer Lopez",
+"Quem canta Waka Waka, da Copa de 2010?|Shakira|Jennifer Lopez|Anitta|Rihanna|Pitbull",
+"Quem é o Rei da música brasileira?|Roberto Carlos|Caetano Veloso|Gilberto Gil|Tim Maia|Erasmo Carlos",
+"Qual instrumento tem teclas pretas e brancas?|Piano|Violão|Flauta|Bateria|Violino"],
+"🌎 Lugares":[
+"Em que cidade fica a Torre Eiffel?|Paris|Londres|Roma|Madri|Berlim",
+"Onde fica o Cristo Redentor?|Rio de Janeiro|São Paulo|Salvador|Brasília|Recife",
+"Qual é a capital do Brasil?|Brasília|Rio de Janeiro|São Paulo|Salvador|Belo Horizonte",
+"Em que país ficam as pirâmides de Gizé?|Egito|México|Peru|Marrocos|Índia",
+"Onde fica a Estátua da Liberdade?|Nova York|Washington|Los Angeles|Chicago|Miami",
+"Em qual país fica o Coliseu?|Itália|Grécia|Espanha|França|Turquia",
+"Qual país tem a Grande Muralha?|China|Japão|Índia|Mongólia|Coreia do Sul",
+"Onde fica o Big Ben?|Londres|Dublin|Paris|Nova York|Sydney",
+"Qual é o maior país do mundo em território?|Rússia|Canadá|China|Estados Unidos|Brasil",
+"Em que país fica Machu Picchu?|Peru|Bolívia|Chile|México|Colômbia",
+"Em qual cidade fica o Pelourinho?|Salvador|Olinda|Ouro Preto|São Luís|Paraty",
+"Onde fica a Disney mais visitada por brasileiros, o Magic Kingdom?|Orlando|Miami|Las Vegas|Nova York|Dallas",
+"Qual é a capital da Argentina?|Buenos Aires|Santiago|Montevidéu|Lima|Assunção",
+"Em que país fica Tóquio?|Japão|China|Coreia do Sul|Tailândia|Vietnã",
+"Em qual estado brasileiro ficam os Lençóis Maranhenses?|Maranhão|Ceará|Piauí|Pará|Bahia",
+"Qual é a capital de Portugal?|Lisboa|Porto|Madri|Coimbra|Braga"],
+"📦 Objetos":[
+"O que se usa para se proteger da chuva?|Guarda-chuva|Toalha|Chapéu de palha|Cachecol|Luva",
+"Que objeto mostra as horas?|Relógio|Bússola|Termômetro|Balança|Régua",
+"O que serve para cortar papel?|Tesoura|Grampeador|Cola|Borracha|Clipe",
+"Que aparelho gela os alimentos?|Geladeira|Fogão|Micro-ondas|Liquidificador|Torradeira",
+"O que aponta sempre para o norte?|Bússola|Relógio|Lupa|Binóculo|GPS de papel",
+"Que objeto usamos para varrer o chão?|Vassoura|Rodo|Pá|Esfregão de louça|Espanador de teto",
+"O que se usa para medir a febre?|Termômetro|Estetoscópio|Seringa|Balança|Lupa",
+"Qual objeto bate pregos?|Martelo|Alicate|Serrote|Chave de fenda|Furadeira",
+"O que usamos para ver estrelas de perto?|Telescópio|Microscópio|Lupa|Periscópio|Caleidoscópio",
+"Que objeto abre uma fechadura?|Chave|Parafuso|Gancho|Ímã|Alfinete",
+"O que se usa para apagar o que foi escrito a lápis?|Borracha|Apontador|Corretivo de fita adesiva|Esponja|Régua",
+"Que aparelho bate vitaminas?|Liquidificador|Batedeira de tapete|Torradeira|Cafeteira|Ferro de passar",
+"Que objeto reflete a sua imagem?|Espelho|Janela aberta|Quadro|Tapete|Cortina",
+"O que se calça antes do sapato?|Meia|Luva|Gorro|Cinto|Cachecol"],
+"🧑 Pessoas e personagens":[
+"Quem é chamado de Rei do Futebol?|Pelé|Maradona|Ronaldo|Romário|Messi",
+"Qual piloto brasileiro foi tricampeão da Fórmula 1 e morreu em 1994?|Ayrton Senna|Nelson Piquet|Rubens Barrichello|Emerson Fittipaldi|Felipe Massa",
+"Quem pintou a Mona Lisa?|Leonardo da Vinci|Michelangelo|Van Gogh|Picasso|Rafael",
+"Qual é a identidade secreta do Batman?|Bruce Wayne|Clark Kent|Tony Stark|Peter Parker|Barry Allen",
+"Quem é o encanador de boné vermelho dos videogames?|Mario|Luigi|Wario|Sonic|Link",
+"Qual ginasta brasileira ganhou ouro olímpico no solo em 2024?|Rebeca Andrade|Daiane dos Santos|Flávia Saraiva|Jade Barbosa|Simone Biles",
+"Que jogador argentino é campeão da Copa de 2022?|Messi|Cristiano Ronaldo|Neymar|Mbappé|Suárez",
+"Quem criou o Mickey Mouse junto com Ub Iwerks?|Walt Disney|Stan Lee|Mauricio de Sousa|Steven Spielberg|Charles Schulz",
+"Quem criou a Turma da Mônica?|Mauricio de Sousa|Ziraldo|Monteiro Lobato|Walt Disney|Laerte",
+"Que jogadora brasileira é chamada de Rainha do futebol?|Marta|Formiga|Cristiane|Debinha|Sissi",
+"Qual apresentador ficou famoso pelo Baú da Felicidade?|Silvio Santos|Faustão|Gugu|Raul Gil|Chacrinha",
+"Qual herói é de Wakanda?|Pantera Negra|Falcão|Máquina de Combate|Luke Cage|Blade",
+"Quem é o ouriço azul super veloz?|Sonic|Tails|Knuckles|Crash|Shadow",
+"Qual princesa perdeu um sapatinho de cristal?|Cinderela|Bela|Aurora|Ariel|Jasmine"]
+};
+const app=document.getElementById("app");
+const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let eu=ler("jogadorId")||"j"+Math.random().toString(36).slice(2,10); guardar("jogadorId",eu);
+let sala=(new URLSearchParams(location.search).get("sala")||"").toUpperCase().replace(/[^A-Z]/g,"");
+let ref, dados, carregou=false, desvio=0, ultimaTela="";
+const agora=()=>Date.now()+desvio;
+const chave=t=>"f"+[...t.normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase()].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);
+const sorte=a=>a[Math.floor(Math.random()*a.length)];
+const TEMAS=["Todos os temas",...Object.keys(PERGUNTAS)];
+const BANCO=Object.entries(PERGUNTAS).flatMap(([tema,l])=>l.map(s=>{const p=s.split("|");return{tema,texto:p[0],certa:p[1],opcoes:p.slice(1)}}));
 
 function el(tag,texto,classe){const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(classe)e.className=classe;return e}
 function botao(texto,acao,classe){const b=el("button",texto,classe);b.onclick=acao;return b}
-function card(...filhos){const c=el("div",null,"card");c.append(...filhos);return c}
-const falhou = e=>alert("Não consegui salvar. Confira a internet e tente de novo.\n"+e.message);
-
-function ordem(r){return Object.entries(r.jogadores||{}).sort((a,b)=>a[1].entrou-b[1].entrou||a[0].localeCompare(b[0])).map(x=>x[0])}
-function proximo(r){const o=ordem(r);return o[(o.indexOf(r.vez)+1)%o.length]}
-function meuFilme(r){try{const f=JSON.parse(ler("filme"));return f&&f.sala===sala&&f.rodada===r.rodada?f:null}catch(e){return null}}
-
-function sortear(cat,evitar){
-  const lista = cat===MIX ? [...new Set(Object.values(FILMES).flat())] : FILMES[cat];
-  const usados = dados.usados||{};
-  const livres = lista.filter(t=>!usados[chave(t)] && t!==evitar);
-  if(!livres.length) return alert("Os filmes dessa categoria já saíram todos nesta sala.");
-  const titulo = livres[Math.floor(Math.random()*livres.length)];
-  // o título fica só neste celular até a rodada acabar
-  guardar("filme",JSON.stringify({sala,rodada:dados.rodada,cat,titulo}));
-  ref.child("usados/"+chave(titulo)).set(true).catch(falhou);
-  ref.update({categoria:cat}).catch(falhou);
-  desenhar();
+function card(...f){const c=el("div",null,"card");c.append(...f);return c}
+const falhou=e=>alert("Não consegui salvar. Confira a internet e tente de novo.\n"+e.message);
+function mudar(fn){ // altera a sala com segurança, mesmo com dois toques ao mesmo tempo
+  return ref.transaction(r=>{if(!r)return r;r.jogadores=r.jogadores||{};return fn(r)}).catch(falhou);
 }
+const ordem=r=>Object.entries(r.jogadores||{}).sort((a,b)=>a[1].entrou-b[1].entrou||a[0].localeCompare(b[0])).map(x=>x[0]);
+const lider=r=>r.jogadores[r.host]?r.host:ordem(r)[0];
 
-function encerrar(vencedor){
-  const rodada = dados.rodada, f = meuFilme(dados);
-  ref.transaction(r=>{
-    if(!r) return r;
-    if(r.rodada!==rodada) return; // já foi encerrada
-    const quem = r.jogadores[r.vez];
-    if(vencedor){
-      r.jogadores[vencedor].pontos += 2;
-      quem.pontos += 1;
-      r.ultimo = r.jogadores[vencedor].nome+" acertou"+(f?": "+f.titulo:"")+" (+2) · "+quem.nome+" +1";
-    } else r.ultimo = "Ninguém acertou"+(f?": "+f.titulo:"");
-    r.vez = proximo(r); r.rodada++; r.categoria = null;
+// ---------- partida ----------
+function proximaVez(r){
+  const o=ordem(r); if(!o.length)return;
+  r.feitos=r.feitos||{};
+  const i=o.indexOf(r.vez);
+  const fila=[...o.slice(i+1),...o.slice(0,i+1)];
+  let prox=fila.find(id=>!r.feitos[id]);
+  if(!prox){
+    r.feitos={}; r.volta++;
+    if(r.volta>r.config.rodadas){r.estado="fim";r.volta=r.config.rodadas;return}
+    prox=o[0];
+  }
+  r.vez=prox; r.turno=(r.turno||0)+1; r.categoria=null; r.fase=null;
+}
+function comecar(config){
+  mudar(r=>{
+    const o=ordem(r); if(o.length<2)return;
+    o.forEach(id=>r.jogadores[id].pontos=0);
+    r.config=config; r.ultimo=null;
+    if(config.jogo==="mimica"){
+      r.estado="mimica"; r.volta=1; r.feitos={}; r.vez=o[0]; r.turno=(r.turno||0)+1; r.categoria=null; r.fase=null;
+    } else {
+      const todas=BANCO.map((p,i)=>i).filter(i=>config.tema===TEMAS[0]||BANCO[i].tema===config.tema);
+      let usadas=r.usadasQ||{}, livres=todas.filter(i=>!usadas[chave(BANCO[i].texto)]);
+      if(livres.length<Math.min(config.perguntas,todas.length)){usadas={};livres=todas}
+      for(let i=livres.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[livres[i],livres[j]]=[livres[j],livres[i]]}
+      const ids=livres.slice(0,config.perguntas);
+      r.usadasQ=usadas;
+      r.estado="quem"; r.q={ids,n:0,semente:Math.floor(Math.random()*1e6),libera:agora()+3000};
+      r.usadasQ[chave(BANCO[ids[0]].texto)]=true;
+    }
     return r;
-  }).catch(falhou);
+  });
+}
+function voltarLobby(){mudar(r=>{r.estado="lobby";r.q=null;r.ultimo=null;return r})}
+function remover(id){
+  return mudar(r=>{
+    if(!r.jogadores[id])return;
+    delete r.jogadores[id];
+    if(r.feitos)delete r.feitos[id];
+    const o=ordem(r); if(!o.length)return null;
+    if(r.host===id)r.host=o[0];
+    if(r.estado==="mimica"&&r.vez===id){r.vez=null;
+      r.feitos=r.feitos||{};
+      const falta=o.find(x=>!r.feitos[x]);
+      if(falta){r.vez=falta;r.turno++;r.categoria=null;r.fase=null}
+      else{r.vez=o[o.length-1];proximaVez(r)}
+    }
+    if(r.estado==="quem"){
+      if(r.q.quem===id)r.q.quem=null;
+      if(o.every(x=>(r.q.erraram||{})[x]))r.q.revelado=true;
+    }
+    return r;
+  });
+}
+async function sair(){
+  if(!confirm("Sair do jogo? Seus pontos serão apagados."))return;
+  ref.off(); await remover(eu);
+  guardar("ultimaSala",""); guardar("turno","");
+  sala="";dados=null;carregou=false;history.replaceState(null,"",location.pathname);desenhar();
 }
 
-function placar(){
+// ---------- mímica: a escolha fica só no celular de quem está na vez ----------
+function meuTurno(){
+  try{const t=JSON.parse(ler("turno"));if(t&&t.sala===sala&&t.turno===dados.turno)return t}catch(e){}
+  return {sala,turno:dados.turno,fase:"pronto"};
+}
+function salvarTurno(t){guardar("turno",JSON.stringify(t));desenhar()}
+const lista=(cat,sub)=>sub?MIMICA[cat][sub]:MIMICA[cat];
+function livres(cat,sub){const u=dados.usados||{};return lista(cat,sub).filter(x=>!u[chave(x)])}
+const temSobra=(cat,sub)=>Array.isArray(MIMICA[cat])||sub?livres(cat,sub).length>0:Object.keys(MIMICA[cat]).some(s=>livres(cat,s).length);
+function mostrarPalavra(t,cat,sub){
+  const l=livres(cat,sub);
+  if(!l.length){alert("Os nomes dessa categoria já foram todos escolhidos.");return}
+  const nome=cat+(sub?" · "+sub:"");
+  salvarTurno({...t,fase:"palavra",cat,sub,titulo:sorte(l),ate:agora()+15000});
+  mudar(r=>{r.categoria=nome;return r});
+}
+function trocar(t){
+  const l=livres(t.cat,t.sub).filter(x=>x!==t.titulo);
+  if(!l.length)return alert("Não há outro nome livre nessa categoria.");
+  salvarTurno({...t,titulo:sorte(l)});
+}
+function selecionar(t){
+  salvarTurno({...t,fase:"mimica",ate:null});
+  mudar(r=>{if(r.turno!==t.turno)return;r.usados=r.usados||{};r.usados[chave(t.titulo)]=true;r.fase="mimica";return r});
+}
+function tempoEsgotado(t){
+  if(t.fase==="palavra")return selecionar(t);
+  // acabou o tempo da categoria: sorteia uma
+  const opcoes=[];
+  Object.keys(MIMICA).forEach(c=>{if(t.cat&&c!==t.cat)return;
+    (Array.isArray(MIMICA[c])?[null]:Object.keys(MIMICA[c])).forEach(s=>{if(livres(c,s).length)opcoes.push([c,s])})});
+  if(opcoes.length)mostrarPalavra(t,...sorte(opcoes));
+}
+function encerrar(vencedor){
+  const turno=dados.turno, t=meuTurno();
+  const titulo=t.fase==="mimica"?t.titulo:"";
+  mudar(r=>{
+    if(r.estado!=="mimica"||r.turno!==turno)return;
+    const quem=r.jogadores[r.vez];
+    if(vencedor&&r.jogadores[vencedor]&&quem){
+      r.jogadores[vencedor].pontos+=2; quem.pontos+=1;
+      r.ultimo=r.jogadores[vencedor].nome+" acertou"+(titulo?": "+titulo:"")+" (+2) · "+quem.nome+" +1";
+    } else r.ultimo=titulo?"Ninguém acertou: "+titulo:"Vez pulada";
+    r.feitos=r.feitos||{}; r.feitos[r.vez]=true;
+    proximaVez(r); return r;
+  });
+}
+
+// ---------- quem sou eu ----------
+function opcoesDe(q){
+  const p=BANCO[q.ids[q.n]], o=[...p.opcoes]; let s=q.semente+q.n*7919+1;
+  for(let i=o.length-1;i>0;i--){s=(s*48271)%2147483647;const j=s%(i+1);[o[i],o[j]]=[o[j],o[i]]}
+  return o;
+}
+function apertar(){
+  const n=dados.q.n;
+  mudar(r=>{const q=r.q;
+    if(r.estado!=="quem"||q.n!==n||q.quem||q.revelado||(q.erraram||{})[eu]||agora()<q.libera)return;
+    q.quem=eu;q.ate=agora()+10000;return r});
+}
+function responder(n,id,opcao){ // opcao null = tempo esgotado
+  mudar(r=>{const q=r.q;
+    if(r.estado!=="quem"||q.n!==n||q.quem!==id)return;
+    const p=BANCO[q.ids[q.n]], j=r.jogadores[id];
+    q.quem=null;
+    if(opcao===p.certa){j.pontos+=2;q.revelado=true;q.ganhou=j.nome}
+    else{
+      q.erraram=q.erraram||{};q.erraram[id]=true;
+      r.ultimo=j.nome+(opcao===null?" não respondeu a tempo":" errou");
+      if(ordem(r).every(x=>q.erraram[x]))q.revelado=true;
+    }
+    return r});
+}
+function proximaPergunta(){
+  const n=dados.q.n;
+  mudar(r=>{const q=r.q;
+    if(r.estado!=="quem"||q.n!==n)return;
+    if(n+1>=q.ids.length){r.estado="fim";return r}
+    r.ultimo=null; r.q={ids:q.ids,n:n+1,semente:q.semente,libera:agora()+3000};
+    r.usadasQ=r.usadasQ||{};r.usadasQ[chave(BANCO[q.ids[n+1]].texto)]=true;
+    return r});
+}
+
+// ---------- telas ----------
+function contagem(ate){const d=el("div",Math.max(0,Math.ceil((ate-agora())/1000))+" s","tempo");d.dataset.ate=ate;return d}
+function placar(comExcluir){
   const t=el("table");
   Object.entries(dados.jogadores).sort((a,b)=>b[1].pontos-a[1].pontos).forEach(([id,j],i)=>{
     const tr=el("tr");
-    tr.append(el("td",(i+1)+"º "+j.nome+(id===eu?" (você)":"")),el("td",j.pontos+" pts"));
-    t.append(tr);
+    const nome=el("td",(i+1)+"º "+j.nome+(id===eu?" (você)":"")+(id===lider(dados)?" 👑":""));
+    const fim=el("td",j.pontos+" pts");
+    if(comExcluir&&lider(dados)===eu&&id!==eu)fim.append(botao("Excluir",()=>{if(confirm("Excluir "+j.nome+"?"))remover(id)},"mini"));
+    tr.append(nome,fim);t.append(tr);
   });
-  return card(el("strong","Placar"),t);
+  return card(el("strong","Jogadores"),t);
 }
-
 function convite(){
-  const link = location.origin+location.pathname+"?sala="+sala;
-  const b = botao("Convidar (copiar link)",async()=>{
+  const link=location.origin+location.pathname+"?sala="+sala;
+  const b=botao("Convidar (copiar link)",async()=>{
     try{
-      if(navigator.share) await navigator.share({title:"Adivinhe o Filme",url:link});
-      else {await navigator.clipboard.writeText(link);b.textContent="Link copiado ✔"}
+      if(navigator.share)await navigator.share({title:"Hora do Jogo",url:link});
+      else{await navigator.clipboard.writeText(link);b.textContent="Link copiado ✔"}
     }catch(e){if(e.name!=="AbortError")prompt("Copie o link:",link)}
   },"sec");
   return card(el("div","Sala "+sala,"mut"),b);
 }
-
-function desenhar(){
-  if(!dados || !dados.jogadores || !dados.jogadores[eu]) return entrada();
-  const r=dados, quem=r.jogadores[r.vez], n=ordem(r).length;
+function rodape(){
+  const f=[placar(true),convite()];
+  if(lider(dados)!==eu)f.push(botao("O líder sumiu? Assumir a liderança",()=>{
+    if(confirm("Assumir a liderança da sala?"))mudar(r=>{r.host=eu;return r})},"link"));
+  else if(dados.estado==="mimica"||dados.estado==="quem")f.push(botao("Encerrar partida",()=>{
+    if(confirm("Encerrar e voltar ao lobby?"))voltarLobby()},"sec"));
+  f.push(botao("🚪 Sair do jogo",sair,"sec"));
+  return f;
+}
+const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0]};
+function seletor(valores,atual,rotulo,mudou){
+  const g=el("div",null,"grade");
+  valores.forEach(v=>g.append(botao(rotulo(v),()=>{mudou(v);desenhar()},v===atual?"":"sec")));
+  return g;
+}
+function telaLobby(){
+  if(lider(dados)!==eu)return [card(el("strong","Lobby"),el("p","Aguardando "+dados.jogadores[lider(dados)].nome+" escolher o jogo e começar."))];
+  const c=card(el("strong","Escolha o jogo"),
+    seletor(["mimica","quem"],escolha.jogo,v=>v==="mimica"?"🎭 Mímica":"❓ Quem Sou Eu",v=>escolha.jogo=v));
+  if(escolha.jogo==="mimica")c.append(el("p","Rodadas (cada um joga uma vez por rodada)"),seletor([3,5,10],escolha.rodadas,v=>v,v=>escolha.rodadas=v));
+  else c.append(el("p","Perguntas"),seletor([10,20],escolha.perguntas,v=>v,v=>escolha.perguntas=v),
+    el("p","Tema"),seletor(TEMAS,escolha.tema,v=>v,v=>escolha.tema=v));
+  const falta=ordem(dados).length<2;
+  const b=botao(falta?"Esperando mais jogadores…":"▶ Começar",()=>comecar({...escolha}));b.disabled=falta;c.append(b);
+  return [c];
+}
+function telaMimica(){
+  const r=dados, quem=r.jogadores[r.vez], info=el("div","Rodada "+r.volta+" de "+r.config.rodadas,"mut");
   const tela=[];
-  if(r.ultimo) tela.push(card(el("div",r.ultimo)));
-  if(n<2) tela.push(card(el("div","Esperando mais jogadores… envie o link!")));
-  else if(r.vez===eu){
-    const f=meuFilme(r);
-    if(!f){
-      const g=el("div",null,"grade");
-      [...Object.keys(FILMES),MIX].forEach(c=>g.append(botao(c,()=>sortear(c),"sec")));
-      tela.push(card(el("strong","Sua vez! Escolha a categoria"),el("p"),g));
-    } else {
-      const c=card(el("div",f.cat+" · só você vê","mut"),el("div",f.titulo,"filme"),el("div","Faça a mímica! Quem acertou?","mut"));
-      ordem(r).filter(id=>id!==eu).forEach(id=>c.append(botao("✔ "+r.jogadores[id].nome,()=>{
-        if(confirm(r.jogadores[id].nome+" acertou?")) encerrar(id)})));
-      c.append(botao("🔄 Trocar filme",()=>sortear(f.cat,f.titulo),"sec"),botao("Ninguém acertou",()=>encerrar(null),"sec"));
-      tela.push(c);
-    }
+  if(r.vez!==eu){
+    const c=card(info,el("div","Vez de","mut"),el("div",quem?quem.nome:"…","filme"),
+      el("div",r.fase==="mimica"?r.categoria+". Chute em voz alta!":"Escolhendo…"));
+    if(lider(r)===eu)c.append(botao("Pular a vez",()=>{if(confirm("Pular a vez?"))encerrar(null)},"sec"));
+    tela.push(c);
   } else {
-    const c=card(el("div","Vez de","mut"),el("div",quem.nome,"filme"),el("div",r.categoria?"Categoria: "+r.categoria+". Chute em voz alta!":"Escolhendo a categoria…"));
-    c.append(botao("Pular a vez (se a pessoa saiu)",()=>{if(confirm("Pular a vez de "+quem.nome+"?"))encerrar(null)},"sec"));
+    const t=meuTurno(), c=card(info);
+    if(t.fase==="pronto"){
+      c.append(el("div","É a sua vez!","filme"),el("p","Vire o celular só para você."),
+        botao("Estou pronto",()=>salvarTurno({...t,fase:"cat",cat:null,ate:agora()+10000})));
+    } else if(t.fase==="cat"){
+      const g=el("div",null,"grade");
+      if(!t.cat){
+        c.append(el("strong","Escolha a categoria"),contagem(t.ate));
+        Object.keys(MIMICA).filter(k=>temSobra(k)).forEach(k=>g.append(botao(k,()=>Array.isArray(MIMICA[k])?mostrarPalavra(t,k,null):salvarTurno({...t,cat:k}),"sec")));
+      } else {
+        c.append(el("strong",t.cat+": escolha o gênero"),contagem(t.ate));
+        Object.keys(MIMICA[t.cat]).filter(s=>livres(t.cat,s).length).forEach(s=>g.append(botao(s,()=>mostrarPalavra(t,t.cat,s),"sec")));
+        g.append(botao("← Voltar",()=>salvarTurno({...t,cat:null}),"sec"));
+      }
+      c.append(g);
+    } else if(t.fase==="palavra"){
+      c.append(el("div",t.titulo,"filme"),botao("✔ Selecionar",()=>selecionar(t)),botao("🔄 Trocar",()=>trocar(t),"sec"),
+        contagem(t.ate),el("div",t.cat+(t.sub?" · "+t.sub:""),"mut"));
+    } else {
+      c.append(el("div",t.titulo,"filme"),el("div",t.cat==="🎵 Músicas"?"Faça mímica ou cantarole, sem a letra. Quem acertou?":"Faça a mímica! Quem acertou?","mut"));
+      ordem(r).filter(id=>id!==eu).forEach(id=>c.append(botao("✔ "+r.jogadores[id].nome,()=>{if(confirm(r.jogadores[id].nome+" acertou?"))encerrar(id)})));
+      c.append(botao("Ninguém acertou",()=>encerrar(null),"sec"));
+    }
     tela.push(c);
   }
-  tela.push(placar(),convite(),botao("Zerar placar",()=>{
-    if(!confirm("Zerar os pontos de todo mundo?"))return;
-    ref.transaction(x=>{if(!x)return x;Object.values(x.jogadores).forEach(j=>j.pontos=0);x.ultimo=null;return x}).catch(falhou);
-  },"sec"));
-  app.replaceChildren(...tela);
+  if(r.ultimo)tela.push(card(el("div",r.ultimo)));
+  return tela;
 }
-
+function telaQuem(){
+  const r=dados,q=r.q,p=BANCO[q.ids[q.n]],erraram=q.erraram||{};
+  const c=card(el("div","Pergunta "+(q.n+1)+" de "+q.ids.length+" · "+p.tema,"mut"),el("h2",p.texto));
+  if(!q.revelado){
+    if(q.quem===eu)c.append(el("strong","Responda!"),contagem(q.ate));
+    else if(q.quem)c.append(el("strong",r.jogadores[q.quem].nome+" está respondendo…"));
+    else{
+      const b=botao(erraram[eu]?"Você está fora desta":"🔴 APERTE!",apertar,"campainha");
+      b.disabled=!!erraram[eu]||agora()<q.libera;
+      if(!erraram[eu])b.dataset.libera=q.libera;
+      c.append(b);
+    }
+  }
+  opcoesDe(q).forEach(o=>{
+    const b=botao(o,()=>responder(q.n,eu,o),q.revelado&&o===p.certa?"certa":"sec");
+    b.disabled=q.revelado||q.quem!==eu;c.append(b);
+  });
+  if(q.revelado){
+    c.append(el("strong",q.ganhou?q.ganhou+" acertou! +2":"Ninguém acertou."));
+    if(lider(r)===eu)c.append(botao(q.n+1<q.ids.length?"Próxima pergunta":"Ver o resultado",proximaPergunta));
+    else c.append(el("div","Aguardando o líder…","mut"));
+  } else {
+    if(r.ultimo)c.append(el("div",r.ultimo,"mut"));
+    if(lider(r)===eu)c.append(botao("Ninguém sabe: mostrar a resposta",()=>mudar(x=>{if(x.q.n!==q.n)return;x.q.quem=null;x.q.revelado=true;return x}),"link"));
+  }
+  return [c];
+}
+function telaFim(){
+  const l=Object.values(dados.jogadores).sort((a,b)=>b.pontos-a.pontos);
+  const venc=l.filter(j=>j.pontos===l[0].pontos).map(j=>j.nome).join(" e ");
+  const c=card(el("div","🏆 Vencedor","mut"),el("div",venc,"filme"));
+  l.slice(0,3).forEach((j,i)=>c.append(el("div",["🥇","🥈","🥉"][i]+" "+j.nome+": "+j.pontos+" pts")));
+  if(dados.ultimo)c.append(el("p",dados.ultimo,"mut"));
+  if(lider(dados)===eu)c.append(botao("Voltar ao lobby",voltarLobby));
+  return [c];
+}
+function desenhar(){
+  if(sala&&!carregou)return;
+  if(!sala||!dados||!dados.jogadores||!dados.jogadores[eu])return entrada();
+  guardar("ultimaSala",sala);
+  const e=dados.estado||"lobby";
+  const tela=e==="mimica"?telaMimica():e==="quem"?telaQuem():e==="fim"?telaFim():telaLobby();
+  app.replaceChildren(...tela,...rodape());
+  const marca=e+"|"+dados.turno+"|"+(dados.q&&dados.q.n)+"|"+(e==="mimica"&&dados.vez===eu?meuTurno().fase+meuTurno().cat:"");
+  if(marca!==ultimaTela){ultimaTela=marca;scrollTo(0,0)}
+}
 function entrada(){
-  if(app.querySelector("input")) return; // não apaga o que está sendo digitado
-  const nome=el("input");nome.placeholder="Seu nome";nome.maxLength=20;nome.value=ler("nome")||"";
+  if(app.querySelector("input[data-sala='"+sala+"']"))return; // não apaga o que está sendo digitado
+  const nome=el("input");nome.placeholder="Seu nome";nome.maxLength=20;nome.value=ler("nome")||"";nome.dataset.sala=sala;
   const b=botao(sala?"Entrar na sala "+sala:"Criar sala",async()=>{
-    const n=nome.value.trim(); if(!n) return nome.focus();
-    guardar("nome",n); b.disabled=true;
+    const n=nome.value.trim();if(!n)return nome.focus();
+    guardar("nome",n);b.disabled=true;
     try{
       const jogador={nome:n,pontos:0,entrou:firebase.database.ServerValue.TIMESTAMP};
       if(!sala){
         const letras="ABCDEFGHJKLMNPQRSTUVWXYZ";
-        sala=Array.from({length:5},()=>letras[Math.floor(Math.random()*letras.length)]).join("");
+        sala=Array.from({length:5},()=>sorte(letras)).join("");
         history.replaceState(null,"","?sala="+sala);
-        await firebase.database().ref("salas/"+sala).set({vez:eu,rodada:1,jogadores:{[eu]:jogador}});
+        await firebase.database().ref("salas/"+sala).set({host:eu,estado:"lobby",turno:0,jogadores:{[eu]:jogador}});
         ouvir();
       } else {
         if(!dados||!dados.jogadores){b.disabled=false;return alert("Sala não encontrada. Confira o link.")}
-        await ref.child("jogadores/"+eu).set(jogador);
+        const mesmo=ordem(dados).find(id=>dados.jogadores[id].nome.toLowerCase()===n.toLowerCase());
+        if(mesmo){
+          if(!confirm("Já existe "+n+" nesta sala. É você voltando?")){b.disabled=false;return alert("Escolha outro nome.")}
+          eu=mesmo;guardar("jogadorId",eu);desenhar();
+        } else await ref.child("jogadores/"+eu).set(jogador);
       }
     }catch(e){b.disabled=false;falhou(e)}
   });
-  app.replaceChildren(card(el("strong","Como você quer ser chamado?"),nome,b));
+  const c=card(el("strong","Como você quer ser chamado?"),nome,b);
+  const anterior=ler("ultimaSala");
+  if(!sala&&anterior)c.append(botao("↩ Voltar para a sala "+anterior,()=>{location.href=location.pathname+"?sala="+anterior},"sec"));
+  if(sala&&carregou&&!(dados&&dados.jogadores))c.append(el("p","Sala não encontrada.","mut"),botao("Criar outra sala",()=>{location.href=location.pathname},"link"));
+  app.replaceChildren(c);
 }
-
 function ouvir(){
   ref=firebase.database().ref("salas/"+sala);
-  ref.on("value",s=>{dados=s.val();desenhar()},falhou);
+  ref.on("value",s=>{dados=s.val();carregou=true;desenhar()},falhou);
 }
+// relógio: atualiza contagens e aplica o que acontece quando o tempo acaba
+setInterval(()=>{
+  app.querySelectorAll("[data-ate]").forEach(d=>d.textContent=Math.max(0,Math.ceil((d.dataset.ate-agora())/1000))+" s");
+  app.querySelectorAll("[data-libera]").forEach(b=>b.disabled=agora()<b.dataset.libera);
+  if(!dados||!dados.jogadores||!dados.jogadores[eu])return;
+  if(dados.estado==="mimica"&&dados.vez===eu){const t=meuTurno();if(t.ate&&agora()>=t.ate)tempoEsgotado(t)}
+  if(dados.estado==="quem"&&dados.q.quem&&agora()>=dados.q.ate+(dados.q.quem===eu?0:3000))responder(dados.q.n,dados.q.quem,null);
+},250);
 
-if(Object.values(firebaseConfig).includes("COLE_AQUI"))
-  app.replaceChildren(card(el("strong","Falta configurar o Firebase"),el("p","Abra o arquivo index.html e cole a configuração do seu projeto no início do código.")));
-else { firebase.initializeApp(firebaseConfig); if(sala) ouvir(); else entrada(); }
+if(Object.values(firebaseConfig).includes("COLE_AQUI"))app.replaceChildren(card(el("strong","Falta configurar o Firebase")));
+else{
+  firebase.initializeApp(firebaseConfig);
+  firebase.database().ref(".info/serverTimeOffset").on("value",s=>{desvio=s.val()||0});
+  if(sala)ouvir();else entrada();
+}
 </script>
 </body>
 </html>
