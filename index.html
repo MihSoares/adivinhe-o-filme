@@ -21,6 +21,11 @@ button.sec{background:#3b3166;color:var(--txt)}
 table{width:100%;border-collapse:collapse;text-align:left}
 td{padding:8px 4px;border-bottom:1px solid #3b3166;overflow-wrap:anywhere}
 td:last-child{text-align:right;font-weight:700}
+.av{display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;margin-right:8px;vertical-align:middle}
+.avs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
+button.opav{margin:0;padding:0;height:38px;background:#3b3166;border:3px solid transparent}
+button.opav.on{border-color:#fff}
+#rede{position:sticky;top:0;background:#ff5d6c;color:#2b0308;text-align:center;padding:8px;font-weight:700;z-index:2}
 .tempo{font-size:24px;font-weight:800;margin:6px 0}
 h2{font-size:21px;margin:10px 0}
 button:disabled{opacity:.55;cursor:default}
@@ -31,6 +36,7 @@ button.mini{width:auto;padding:4px 8px;margin:0 0 0 8px;font-size:12px;backgroun
 </style>
 </head>
 <body>
+<div id="rede" hidden>Sem conexão. Reconectando…</div>
 <main><h1>🎉 Hora do Jogo</h1><div id="app"><div class="card">Carregando…</div></div></main>
 
 <script>
@@ -50,22 +56,22 @@ const firebaseConfig = {
 const L=s=>s.split("|");
 const MIMICA={
 "🎬 Filmes":{
-"Terror":L("It: A Coisa|Invocação do Mal|Annabelle|A Freira|O Chamado|Pânico|O Exorcista|Um Lugar Silencioso|Sorria|M3GAN|Brinquedo Assassino|Jogos Mortais|Atividade Paranormal|Premonição|Sexta-Feira 13|Halloween|A Órfã|Corra!|Invasão Zumbi|Terrifier|Fale Comigo|Guerra Mundial Z|A Hora do Pesadelo|O Telefone Preto"),
-"Comédia":L("As Branquelas|Se Beber, Não Case!|Todo Mundo em Pânico|Gente Grande|O Máskara|Esqueceram de Mim|Click|Meninas Malvadas|Escola de Rock|Uma Noite no Museu|Como Se Fosse a Primeira Vez|O Mentiroso|Todo Poderoso|Legalmente Loira|O Diabo Veste Prada|De Repente 30|Barbie|Jumanji|Marley & Eu|Zohan: O Agente Bom de Corte|Juntos e Misturados|Free Guy|Vovó... Zona|As Patricinhas de Beverly Hills"),
-"Ação":L("Velozes e Furiosos|Missão: Impossível|John Wick|O Exterminador do Futuro|Matrix|Gladiador|Rambo|Rocky|Top Gun: Maverick|Busca Implacável|Indiana Jones|007|Piratas do Caribe|Tropa de Elite|A Múmia|Creed|Karatê Kid|Kingsman|Carga Explosiva|Os Mercenários|Resident Evil|Uncharted|Mad Max|Bad Boys"),
-"Heróis":L("Homem-Aranha|Homem de Ferro|Os Vingadores|Pantera Negra|Thor|Capitão América|Hulk|Deadpool|Mulher-Maravilha|Batman|Superman|Aquaman|Flash|X-Men|Wolverine|Doutor Estranho|Guardiões da Galáxia|Homem-Formiga|Venom|Esquadrão Suicida|Shazam!|Capitã Marvel|Coringa|As Tartarugas Ninja"),
-"Animados":L("Branca de Neve|Cinderela|A Pequena Sereia|A Bela e a Fera|Aladdin|O Rei Leão|Mulan|Enrolados|Valente|Frozen|Moana|Encanto|Toy Story|Procurando Nemo|Carros|Monstros S.A.|Os Incríveis|Ratatouille|Up: Altas Aventuras|Divertida Mente|Viva: A Vida é uma Festa|Zootopia|Lilo & Stitch|Elementos|Red: Crescer é uma Fera|Shrek|Madagascar|A Era do Gelo|Kung Fu Panda|Como Treinar o Seu Dragão|Meu Malvado Favorito|Minions|Rio|Hotel Transilvânia|Os Croods|Sing|Pets: A Vida Secreta dos Bichos|O Poderoso Chefinho|Trolls|Os Smurfs|Bob Esponja|Super Mario Bros.|Homem-Aranha no Aranhaverso|Gato de Botas"),
-"Romance":L("Titanic|Diário de uma Paixão|A Culpa é das Estrelas|Como Eu Era Antes de Você|Uma Linda Mulher|La La Land|Crepúsculo|10 Coisas que Eu Odeio em Você|A Barraca do Beijo|Para Todos os Garotos que Já Amei|É Assim que Acaba|Cinquenta Tons de Cinza|A Proposta|Um Amor para Recordar|After|A Cinco Passos de Você|Todos Menos Você|Nasce Uma Estrela|Querido John|Dirty Dancing"),
+"Terror":L("It: A Coisa|Invocação do Mal|Annabelle|A Freira|O Chamado|Pânico|O Exorcista|Um Lugar Silencioso|Sorria|M3GAN|Brinquedo Assassino|Jogos Mortais|Atividade Paranormal|Premonição|Sexta-Feira 13|Halloween|A Órfã|Corra!|Invasão Zumbi|Terrifier|Fale Comigo|Guerra Mundial Z|A Hora do Pesadelo|O Telefone Preto|A Freira 2|Annabelle 2|O Iluminado|Poltergeist|Carrie, a Estranha|It: Capítulo Dois|Quando as Luzes se Apagam|Não Respire|A Morte do Demônio|Nós|Pânico na Floresta|Drácula|Frankenstein"),
+"Comédia":L("As Branquelas|Se Beber, Não Case!|Todo Mundo em Pânico|Gente Grande|O Máskara|Esqueceram de Mim|Click|Meninas Malvadas|Escola de Rock|Uma Noite no Museu|Como Se Fosse a Primeira Vez|O Mentiroso|Todo Poderoso|Legalmente Loira|O Diabo Veste Prada|De Repente 30|Barbie|Jumanji|Marley & Eu|Zohan: O Agente Bom de Corte|Juntos e Misturados|Free Guy|Vovó... Zona|As Patricinhas de Beverly Hills|Debi & Lóide|Ace Ventura|American Pie|Norbit|Quem Vai Ficar com Mary?|Os Caça-Fantasmas|Curtindo a Vida Adoidado|Missão Madrinha de Casamento|O Pestinha|Beethoven|Dr. Dolittle|Miss Simpatia"),
+"Ação":L("Velozes e Furiosos|Missão: Impossível|John Wick|O Exterminador do Futuro|Matrix|Gladiador|Rambo|Rocky|Top Gun: Maverick|Busca Implacável|Indiana Jones|007|Piratas do Caribe|Tropa de Elite|A Múmia|Creed|Karatê Kid|Kingsman|Carga Explosiva|Os Mercenários|Resident Evil|Uncharted|Mad Max|Bad Boys|Duro de Matar|Kill Bill|300|Troia|Homens de Honra|A Identidade Bourne|A Hora do Rush|Sr. & Sra. Smith|As Panteras|Coração Valente|Armageddon|Django Livre"),
+"Heróis":L("Homem-Aranha|Homem de Ferro|Os Vingadores|Pantera Negra|Thor|Capitão América|Hulk|Deadpool|Mulher-Maravilha|Batman|Superman|Aquaman|Flash|X-Men|Wolverine|Doutor Estranho|Guardiões da Galáxia|Homem-Formiga|Venom|Esquadrão Suicida|Shazam!|Capitã Marvel|Coringa|As Tartarugas Ninja|Logan|Liga da Justiça|Quarteto Fantástico|Viúva Negra|Hancock|Motoqueiro Fantasma|Lanterna Verde|Demolidor"),
+"Animados":L("Branca de Neve|Cinderela|A Pequena Sereia|A Bela e a Fera|Aladdin|O Rei Leão|Mulan|Enrolados|Valente|Frozen|Moana|Encanto|Toy Story|Procurando Nemo|Carros|Monstros S.A.|Os Incríveis|Ratatouille|Up: Altas Aventuras|Divertida Mente|Viva: A Vida é uma Festa|Zootopia|Lilo & Stitch|Elementos|Red: Crescer é uma Fera|Shrek|Madagascar|A Era do Gelo|Kung Fu Panda|Como Treinar o Seu Dragão|Meu Malvado Favorito|Minions|Rio|Hotel Transilvânia|Os Croods|Sing|Pets: A Vida Secreta dos Bichos|O Poderoso Chefinho|Trolls|Os Smurfs|Bob Esponja|Super Mario Bros.|Homem-Aranha no Aranhaverso|Gato de Botas|Procurando Dory|WALL-E|Luca|Soul|Pocahontas|A Princesa e o Sapo|Tarzan|Hércules|Vida de Inseto|Detona Ralph|Operação Big Hero|Os Sem-Floresta|Happy Feet|O Espanta Tubarões|Megamente|Garfield|Stuart Little|Alvin e os Esquilos"),
+"Romance":L("Titanic|Diário de uma Paixão|A Culpa é das Estrelas|Como Eu Era Antes de Você|Uma Linda Mulher|La La Land|Crepúsculo|10 Coisas que Eu Odeio em Você|A Barraca do Beijo|Para Todos os Garotos que Já Amei|É Assim que Acaba|Cinquenta Tons de Cinza|A Proposta|Um Amor para Recordar|After|A Cinco Passos de Você|Todos Menos Você|Nasce Uma Estrela|Querido John|Dirty Dancing|Ghost: Do Outro Lado da Vida|Grease|Simplesmente Amor|P.S. Eu Te Amo|Se Eu Ficar|Como Perder um Homem em 10 Dias|A Lagoa Azul"),
 "Suspense":L("O Sexto Sentido|Ilha do Medo|Garota Exemplar|Clube da Luta|O Poço|Fragmentado|Bird Box|Parasita|Tubarão|Cisne Negro|Entre Facas e Segredos|A Empregada|O Código Da Vinci|Buscando...|O Homem Invisível"),
-"Ficção científica":L("Star Wars|Jurassic Park|E.T.: O Extraterrestre|De Volta para o Futuro|Interestelar|A Origem|Avatar|Godzilla|King Kong|Homens de Preto|Transformers|Planeta dos Macacos|Jogos Vorazes|Divergente|Maze Runner|Duna|Eu Sou a Lenda|Gravidade"),
+"Ficção científica":L("Star Wars|Jurassic Park|E.T.: O Extraterrestre|De Volta para o Futuro|Interestelar|A Origem|Avatar|Godzilla|King Kong|Homens de Preto|Transformers|Planeta dos Macacos|Jogos Vorazes|Divergente|Maze Runner|Duna|Eu Sou a Lenda|Gravidade|Alien|Perdido em Marte|Eu, Robô|Independence Day|O Show de Truman|Guerra dos Mundos|2012|O Dia Depois de Amanhã"),
 "Nacionais":L("O Auto da Compadecida|Cidade de Deus|Tropa de Elite|Minha Mãe é uma Peça|Ainda Estou Aqui|Se Eu Fosse Você|2 Filhos de Francisco|Lisbela e o Prisioneiro|Carandiru|Até que a Sorte nos Separe|De Pernas pro Ar|Turma da Mônica: Laços|Os Farofeiros|Nosso Lar|Mamonas Assassinas|Fala Sério, Mãe!")
 },
 "📺 Séries":{
-"Comédia":L("Friends|Eu, a Patroa e as Crianças|Todo Mundo Odeia o Chris|Chaves|Chapolin|Um Maluco no Pedaço|The Office|The Big Bang Theory|Brooklyn Nine-Nine|Modern Family|How I Met Your Mother|Os Feiticeiros de Waverly Place|Hannah Montana|iCarly|A Grande Família|Vai que Cola"),
-"Drama":L("Grey's Anatomy|Breaking Bad|Bridgerton|Euphoria|This Is Us|Elite|Rebelde|The Crown|Gossip Girl|Downton Abbey|13 Reasons Why|The Good Doctor|House|Anne com um E|Ginny e Georgia|O Verão que Mudou Minha Vida"),
-"Ação e aventura":L("La Casa de Papel|Game of Thrones|Round 6|The Boys|Vikings|The Walking Dead|The Mandalorian|Prison Break|Lost|Outer Banks|Cobra Kai|The Witcher|Loki|Peaky Blinders|The Last of Us|A Casa do Dragão|One Piece|Lupin"),
-"Suspense e terror":L("Stranger Things|Wandinha|Dark|Você|Black Mirror|The Vampire Diaries|Supernatural|Teen Wolf|CSI|Sherlock|Dexter|Pretty Little Liars|Lúcifer|American Horror Story|Ruptura|Como Defender um Assassino"),
-"Desenhos":L("Os Simpsons|Bob Esponja|Tom e Jerry|Scooby-Doo|Peppa Pig|Patrulha Canina|Dragon Ball|Naruto|Pokémon|As Meninas Superpoderosas|O Laboratório de Dexter|Ben 10|Hora de Aventura|Masha e o Urso|Galinha Pintadinha|Turma da Mônica|Phineas e Ferb|Os Padrinhos Mágicos|Pica-Pau|Caverna do Dragão"),
+"Comédia":L("Friends|Eu, a Patroa e as Crianças|Todo Mundo Odeia o Chris|Chaves|Chapolin|Um Maluco no Pedaço|The Office|The Big Bang Theory|Brooklyn Nine-Nine|Modern Family|How I Met Your Mother|Os Feiticeiros de Waverly Place|Hannah Montana|iCarly|A Grande Família|Vai que Cola|Sex Education|Young Sheldon|Two and a Half Men|As Visões da Raven|Zack e Cody: Gêmeos em Ação|Drake & Josh|Kenan e Kel|Emily em Paris"),
+"Drama":L("Grey's Anatomy|Breaking Bad|Bridgerton|Euphoria|This Is Us|Elite|Rebelde|The Crown|Gossip Girl|Downton Abbey|13 Reasons Why|The Good Doctor|House|Ginny e Georgia|O Verão que Mudou Minha Vida|O Gambito da Rainha|Anne com um E"),
+"Ação e aventura":L("La Casa de Papel|Game of Thrones|Round 6|The Boys|Vikings|The Walking Dead|The Mandalorian|Prison Break|Lost|Outer Banks|Cobra Kai|The Witcher|Loki|Peaky Blinders|The Last of Us|A Casa do Dragão|One Piece|Lupin|Arrow|The Flash|Smallville|Percy Jackson e os Olimpianos|Fallout|Narcos"),
+"Suspense e terror":L("Stranger Things|Wandinha|Dark|Você|Black Mirror|The Vampire Diaries|Supernatural|Teen Wolf|CSI|Sherlock|Dexter|Pretty Little Liars|Lúcifer|American Horror Story|Ruptura|Como Defender um Assassino|Criminal Minds|The Originals|Bates Motel"),
+"Desenhos":L("Os Simpsons|Bob Esponja|Tom e Jerry|Scooby-Doo|Peppa Pig|Patrulha Canina|Dragon Ball|Naruto|Pokémon|As Meninas Superpoderosas|O Laboratório de Dexter|Ben 10|Hora de Aventura|Masha e o Urso|Galinha Pintadinha|Turma da Mônica|Phineas e Ferb|Os Padrinhos Mágicos|Pica-Pau|Caverna do Dragão|Apenas um Show|O Incrível Mundo de Gumball|Steven Universo|Jovens Titãs|Os Cavaleiros do Zodíaco|Attack on Titan|Demon Slayer|Os Jetsons|Os Flintstones"),
 "Novelas e nacionais":L("Avenida Brasil|Pantanal|O Clone|Carrossel|Chiquititas|Malhação|Caminho das Índias|Senhora do Destino|Vale Tudo|Cheias de Charme|3%|Sintonia|Bom Dia, Verônica|Castelo Rá-Tim-Bum|Sítio do Picapau Amarelo|Tapas & Beijos")
 },
 "🎵 Músicas":{
@@ -75,6 +81,8 @@ const MIMICA={
 "Funk e hits":L("Show das Poderosas|Envolver|Vai Malandra|Ela Só Quer Paz|Baile de Favela|Deu Onda|Bum Bum Tam Tam|Cerol na Mão|Ragatanga|Dança da Motinha|Beijinho no Ombro|Rap da Felicidade|Amor de Chocolate|Tá Tranquilo, Tá Favorável"),
 "Rock e MPB":L("Anna Júlia|Pais e Filhos|Eduardo e Mônica|Faroeste Caboclo|Garota de Ipanema|Sozinho|Ovelha Negra|Exagerado|Robocop Gay|Pelados em Santos|Bohemian Rhapsody|We Will Rock You|Yellow Submarine|Smells Like Teen Spirit|Aquarela|Asa Branca")
 },
+"🎮 Jogos":L("Super Mario|Sonic|Minecraft|Fortnite|Free Fire|GTA|The Sims|FIFA|Roblox|Among Us|Candy Crush|Pac-Man|Tetris|Just Dance|Street Fighter|Mortal Kombat|Pokémon GO|Subway Surfers|Call of Duty|Counter-Strike|League of Legends|Resident Evil|God of War|Crash Bandicoot|Mario Kart|Angry Birds|Clash Royale|Guitar Hero|Xadrez|Dominó|Uno|Banco Imobiliário|Jogo da Velha|Sinuca"),
+"🧸 Personagens":L("Mickey|Minnie|Pato Donald|Pateta|Elsa|Olaf|Moana|Cinderela|Branca de Neve|Ariel|Rapunzel|Simba|Woody|Buzz Lightyear|Nemo|Relâmpago McQueen|Shrek|Burro do Shrek|Gato de Botas|Po (Kung Fu Panda)|Minion|Gru|Stitch|Bob Esponja|Patrick|Lula Molusco|Homer Simpson|Bart Simpson|Scooby-Doo|Salsicha|Tom|Jerry|Pica-Pau|Pernalonga|Patolino|Peppa Pig|Mônica|Cebolinha|Cascão|Magali|Pikachu|Ash|Goku|Vegeta|Naruto|Sasuke|Luffy|Sailor Moon|Seiya|Tanjiro|Nezuko|Ben 10|Sonic|Mario|Hello Kitty|Garfield|Snoopy|Docinho"),
 "📦 Objetos":L("Guarda-chuva|Escova de dentes|Tesoura|Martelo|Vassoura|Ferro de passar|Liquidificador|Secador de cabelo|Telefone|Controle remoto|Óculos|Relógio|Chave|Mochila|Cadeira|Espelho|Travesseiro|Ventilador|Aspirador de pó|Máquina de lavar|Micro-ondas|Geladeira|Frigideira|Panela de pressão|Garfo|Canudo|Pente|Batom|Câmera fotográfica|Violão|Bateria|Microfone|Bicicleta|Skate|Patins|Bola|Raquete|Lanterna|Vela|Escada|Serrote|Furadeira|Grampeador|Lápis|Borracha|Teclado|Fone de ouvido|Cortador de unha|Termômetro|Seringa|Balança|Rede|Pipa|Ioiô|Bambolê|Extintor|Regador|Mangueira|Rodo|Pregador de roupa"),
 "🐾 Animais":L("Cachorro|Gato|Cavalo|Vaca|Porco|Galinha|Galo|Pato|Ovelha|Cabra|Coelho|Rato|Macaco|Gorila|Leão|Tigre|Elefante|Girafa|Zebra|Canguru|Urso|Panda|Lobo|Raposa|Cobra|Jacaré|Tartaruga|Sapo|Tubarão|Baleia|Golfinho|Polvo|Caranguejo|Água-viva|Pinguim|Águia|Coruja|Papagaio|Pavão|Flamingo|Avestruz|Morcego|Aranha|Abelha|Borboleta|Formiga|Mosquito|Caracol|Preguiça|Tatu|Camelo|Rinoceronte|Hipopótamo|Foca|Esquilo|Peru|Burro|Camaleão")
 };
@@ -190,10 +198,27 @@ const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 let eu=ler("jogadorId")||"j"+Math.random().toString(36).slice(2,10); guardar("jogadorId",eu);
 let sala=(new URLSearchParams(location.search).get("sala")||"").toUpperCase().replace(/[^A-Z]/g,"");
-let ref, dados, carregou=false, desvio=0, ultimaTela="";
+let ref, dados, carregou=false, desvio=0, ultimaTela="", ultimaVez="", apitou=0;
 const agora=()=>Date.now()+desvio;
 const chave=t=>"f"+[...t.normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase()].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);
 const sorte=a=>a[Math.floor(Math.random()*a.length)];
+const AVATARES=["🦊","🐼","🐸","🦄","👽","🤖","🎃","👑","🐱","🐶","🦁","🐵","🐧","🐙","👻","🦖"];
+const CORES=["#ff5d6c","#ff9f43","#ffc94a","#4ade80","#38bdf8","#818cf8","#e879f9","#94a3b8"];
+const TIMES=["🔴 Vermelho","🔵 Azul"];
+let meuAv=ler("avatar")||sorte0(AVATARES), minhaCor=ler("cor")||sorte0(CORES), conectado=true, jaConectou=false;
+function sorte0(a){return a[Math.floor(Math.random()*a.length)]}
+let audio=null, trava=null;
+addEventListener("pointerdown",()=>{try{audio=audio||new AudioContext();audio.resume()}catch(e){}});
+function avisar(vezes=1){
+  if(ler("mudo")==="1")return;
+  try{navigator.vibrate&&navigator.vibrate(vezes>1?[200,100,200]:120)}catch(e){}
+  try{for(let i=0;i<vezes;i++){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+i*.2);o.stop(audio.currentTime+i*.2+.12)}}catch(e){}
+}
+async function manterTela(){ // nem todo navegador permite
+  try{if(!trava&&navigator.wakeLock&&document.visibilityState==="visible"){trava=await navigator.wakeLock.request("screen");trava.onrelease=()=>trava=null}}catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(dados&&dados.estado&&dados.estado!=="lobby")manterTela()});
+function chip(j){const s=el("span",j.av||"🙂","av");s.style.background=j.cor||"#94a3b8";return s}
 const TEMAS=["Todos os temas",...Object.keys(PERGUNTAS)];
 const BANCO=Object.entries(PERGUNTAS).flatMap(([tema,l])=>l.map(s=>{const p=s.split("|");return{tema,texto:p[0],certa:p[1],opcoes:p.slice(1)}}));
 
@@ -202,7 +227,7 @@ function botao(texto,acao,classe){const b=el("button",texto,classe);b.onclick=ac
 function card(...f){const c=el("div",null,"card");c.append(...f);return c}
 const falhou=e=>alert("Não consegui salvar. Confira a internet e tente de novo.\n"+e.message);
 function mudar(fn){ // altera a sala com segurança, mesmo com dois toques ao mesmo tempo
-  return ref.transaction(r=>{if(!r)return r;r.jogadores=r.jogadores||{};return fn(r)}).catch(falhou);
+  return ref.transaction(r=>{if(!r)return r;r.jogadores=r.jogadores||{};return fn(r)},undefined,false).catch(falhou);
 }
 const ordem=r=>Object.entries(r.jogadores||{}).sort((a,b)=>a[1].entrou-b[1].entrou||a[0].localeCompare(b[0])).map(x=>x[0]);
 const lider=r=>r.jogadores[r.host]?r.host:ordem(r)[0];
@@ -213,7 +238,8 @@ function proximaVez(r){
   r.feitos=r.feitos||{};
   const i=o.indexOf(r.vez);
   const fila=[...o.slice(i+1),...o.slice(0,i+1)];
-  let prox=fila.find(id=>!r.feitos[id]);
+  const meuTime=(r.jogadores[r.vez]||{}).time;
+  let prox=(r.equipes&&fila.find(id=>!r.feitos[id]&&r.jogadores[id].time!==meuTime))||fila.find(id=>!r.feitos[id]);
   if(!prox){
     r.feitos={}; r.volta++;
     if(r.volta>r.config.rodadas){r.estado="fim";r.volta=r.config.rodadas;return}
@@ -223,10 +249,13 @@ function proximaVez(r){
 }
 function comecar(config){
   mudar(r=>{
-    const o=ordem(r); if(o.length<2)return;
+    const o=ordem(r); if(o.length<(config.jogo==="impostor"?3:2))return;
+    if(config.jogo!=="impostor"&&r.equipes&&!timesOk(r,config.jogo))return;
     o.forEach(id=>r.jogadores[id].pontos=0);
     r.config=config; r.ultimo=null;
-    if(config.jogo==="mimica"){
+    if(config.jogo==="impostor"){
+      r.estado="impostor"; r.imp=novaPalavra(r,1);
+    } else if(config.jogo==="mimica"){
       r.estado="mimica"; r.volta=1; r.feitos={}; r.vez=o[0]; r.turno=(r.turno||0)+1; r.categoria=null; r.fase=null;
     } else {
       const todas=BANCO.map((p,i)=>i).filter(i=>config.tema===TEMAS[0]||BANCO[i].tema===config.tema);
@@ -241,7 +270,14 @@ function comecar(config){
     return r;
   });
 }
-function voltarLobby(){mudar(r=>{r.estado="lobby";r.q=null;r.ultimo=null;return r})}
+function voltarLobby(){mudar(r=>{r.estado="lobby";r.q=null;r.imp=null;r.ultimo=null;return r})}
+const doTime=(r,t)=>ordem(r).filter(id=>r.jogadores[id].time===t);
+const timesOk=(r,jogo)=>[0,1].every(t=>doTime(r,t).length>=(jogo==="mimica"?2:1));
+function alternarEquipes(){mudar(r=>{
+  r.equipes=!r.equipes;
+  if(r.equipes)ordem(r).forEach((id,i)=>r.jogadores[id].time=i%2);
+  return r})}
+const mudarTime=id=>mudar(r=>{if(!r.jogadores[id])return;r.jogadores[id].time=r.jogadores[id].time===0?1:0;return r});
 function remover(id){
   return mudar(r=>{
     if(!r.jogadores[id])return;
@@ -255,6 +291,7 @@ function remover(id){
       if(falta){r.vez=falta;r.turno++;r.categoria=null;r.fase=null}
       else{r.vez=o[o.length-1];proximaVez(r)}
     }
+    if(r.estado==="impostor")tirarDoImpostor(r,id);
     if(r.estado==="quem"){
       if(r.q.quem===id)r.q.quem=null;
       if(o.every(x=>(r.q.erraram||{})[x]))r.q.revelado=true;
@@ -336,7 +373,8 @@ function responder(n,id,opcao){ // opcao null = tempo esgotado
     q.quem=null;
     if(opcao===p.certa){j.pontos+=2;q.revelado=true;q.ganhou=j.nome}
     else{
-      q.erraram=q.erraram||{};q.erraram[id]=true;
+      q.erraram=q.erraram||{};
+      (r.equipes?doTime(r,j.time):[id]).forEach(x=>q.erraram[x]=true);
       r.ultimo=j.nome+(opcao===null?" não respondeu a tempo":" errou");
       if(ordem(r).every(x=>q.erraram[x]))q.revelado=true;
     }
@@ -352,19 +390,125 @@ function proximaPergunta(){
     return r});
 }
 
+// ---------- impostor ----------
+const CATS_IMP=["Todas",...Object.keys(MIMICA)];
+function novaPalavra(r,n){
+  const cats=r.config.cat==="Todas"?Object.keys(MIMICA):[r.config.cat];
+  const todas=cats.flatMap(c=>(Array.isArray(MIMICA[c])?MIMICA[c]:Object.values(MIMICA[c]).flat()).map(p=>[c,p]));
+  r.usadasImp=r.usadasImp||{};
+  let l=todas.filter(x=>!r.usadasImp[chave(x[1])]); if(!l.length){r.usadasImp={};l=todas}
+  // primeiro sorteia a categoria, para as listas grandes não dominarem
+  const cat=sorte([...new Set(l.map(x=>x[0]))]), palavra=sorte(l.filter(x=>x[0]===cat))[1];
+  r.usadasImp[chave(palavra)]=true;
+  const ids=ordem(r), i=Math.floor(Math.random()*ids.length);
+  // quem começa nunca é o impostor, que não teria em que se basear
+  const impostor=sorte(ids.filter((x,k)=>k!==i));
+  return {n,cat,palavra,impostor,ids:[...ids.slice(i),...ids.slice(0,i)],rodada:1,vez:0,fase:"dicas"};
+}
+function mudarImp(fn){
+  const n=dados.imp.n;
+  mudar(r=>{if(r.estado!=="impostor"||r.imp.n!==n)return;if(fn(r,r.imp)===false)return;return r});
+}
+const falouDica=(rodada,vez)=>mudarImp((r,m)=>{
+  if(m.fase!=="dicas"||m.rodada!==rodada||m.vez!==vez)return false;
+  m.vez++; if(m.vez>=m.ids.length)fimDaRodada(m);
+});
+function fimDaRodada(m){m.fase=m.rodada>=4?"votacao":"decidir";m.decisao=null}
+function decidir(sabe){mudarImp((r,m)=>{
+  if(m.fase!=="decidir"||!m.ids.includes(eu))return false;
+  m.decisao=m.decisao||{};m.decisao[eu]=sabe?"sim":"nao";conferirDecisao(m);
+})}
+function conferirDecisao(m){
+  const v=Object.values(m.decisao||{}), sim=v.filter(x=>x==="sim").length, nao=v.length-sim, n=m.ids.length;
+  if(sim>n/2)m.fase="votacao";
+  else if(nao>=n/2){m.rodada++;m.vez=0;m.fase="dicas";m.decisao=null}
+}
+function votar(alvo){mudarImp((r,m)=>{
+  if(m.fase!=="votacao"||!m.ids.includes(eu))return false;
+  m.votos=m.votos||{};m.votos[eu]=alvo;apurar(r,m);
+})}
+function apurar(r,m){
+  const votos=m.votos||{}; if(!m.ids.every(id=>votos[id]))return;
+  const conta={};Object.values(votos).forEach(a=>conta[a]=(conta[a]||0)+1);
+  const max=Math.max(...Object.values(conta)), top=Object.keys(conta).filter(a=>conta[a]===max);
+  m.fase="resultado"; m.pegou=top.length===1&&top[0]===m.impostor;
+  if(m.pegou)m.ids.forEach(id=>{if(id!==m.impostor&&votos[id]===m.impostor)r.jogadores[id].pontos+=2});
+  else r.jogadores[m.impostor].pontos+=3;
+}
+function tirarDoImpostor(r,id){
+  const m=r.imp, k=m.ids.indexOf(id); if(k<0||m.fase==="resultado")return;
+  if(id===m.impostor){m.fase="resultado";m.saiu=true;return}
+  m.ids.splice(k,1);
+  if(m.decisao)delete m.decisao[id];
+  if(m.votos){delete m.votos[id];Object.keys(m.votos).forEach(v=>{if(m.votos[v]===id)delete m.votos[v]})}
+  if(m.ids.length<3){m.fase="resultado";m.saiu=true;m.poucos=true;return}
+  if(m.fase==="dicas"){if(k<m.vez)m.vez--;if(m.vez>=m.ids.length)fimDaRodada(m)}
+  else if(m.fase==="decidir")conferirDecisao(m);
+  else apurar(r,m);
+}
+function proximaPalavra(){mudarImp((r,m)=>{
+  if(m.fase!=="resultado")return false;
+  if(m.n>=r.config.palavras||ordem(r).length<3){r.estado="fim";return}
+  r.imp=novaPalavra(r,m.n+1);
+})}
+let vendo="";
+function telaImpostor(){
+  const r=dados,m=r.imp,nome=id=>r.jogadores[id]?r.jogadores[id].nome:"…";
+  const c=card(el("div","Palavra "+m.n+" de "+r.config.palavras+(m.fase==="resultado"?"":" · Rodada "+m.rodada+" de 4"),"mut"));
+  const joga=m.ids.includes(eu), marca=sala+m.n;
+  if(m.fase!=="resultado"){
+    if(!joga)c.append(el("p","Você entra na próxima palavra."));
+    else if(vendo===marca){
+      if(m.impostor===eu)c.append(el("div","Você é o IMPOSTOR","filme"),el("div","Categoria: "+m.cat,"mut"));
+      else c.append(el("div",m.palavra,"filme"),el("div",m.cat,"mut"));
+      c.append(botao("🙈 Esconder",()=>{vendo="";desenhar()},"sec"));
+    } else c.append(botao("👀 Ver minha palavra",()=>{vendo=marca;desenhar()}));
+  }
+  if(m.fase==="dicas"){
+    const id=m.ids[m.vez];
+    c.append(el("h2",id===eu?"Sua vez: fale uma dica!":"Vez de "+nome(id)+" falar uma dica"));
+    if(id===eu)c.append(botao("✔ Dei minha dica",()=>falouDica(m.rodada,m.vez)));
+    else if(lider(r)===eu)c.append(botao("Pular "+nome(id),()=>falouDica(m.rodada,m.vez),"link"));
+    c.append(el("div","Ordem: "+m.ids.map(nome).join(" → "),"mut"));
+  } else if(m.fase==="decidir"){
+    const meu=(m.decisao||{})[eu];
+    c.append(el("h2","Já sabem quem é o impostor?"));
+    if(joga)c.append(botao("🕵️ Já sabemos quem é",()=>decidir(true),meu==="sim"?"certa":""),
+      botao("🔁 Mais uma rodada",()=>decidir(false),meu==="nao"?"certa":"sec"));
+    c.append(el("div",Object.keys(m.decisao||{}).length+" de "+m.ids.length+" responderam","mut"));
+  } else if(m.fase==="votacao"){
+    const meu=(m.votos||{})[eu];
+    c.append(el("h2","Quem é o impostor?"));
+    if(joga&&!meu)m.ids.filter(id=>id!==eu).forEach(id=>c.append(botao(nome(id),()=>{if(confirm("Votar em "+nome(id)+"?"))votar(id)},"sec")));
+    c.append(el("div",Object.keys(m.votos||{}).length+" de "+m.ids.length+" votaram","mut"));
+  } else {
+    if(m.saiu)c.append(el("h2",m.poucos?"Ficaram poucos jogadores":"O impostor saiu do jogo"));
+    else c.append(el("h2",m.pegou?"🎉 Impostor descoberto!":"😈 O impostor venceu!"),el("div",nome(m.impostor)+" era o impostor","filme"));
+    c.append(el("p","A palavra era: "+m.palavra));
+    if(m.votos&&!m.saiu)c.append(el("div",m.ids.map(id=>nome(id)+" → "+nome(m.votos[id])).join(" · "),"mut"));
+    if(lider(r)===eu)c.append(botao(m.n<r.config.palavras&&ordem(r).length>=3?"Próxima palavra":"Ver o resultado",proximaPalavra));
+    else c.append(el("div","Aguardando o líder…","mut"));
+  }
+  return [c];
+}
+
 // ---------- telas ----------
 function contagem(ate){const d=el("div",Math.max(0,Math.ceil((ate-agora())/1000))+" s","tempo");d.dataset.ate=ate;return d}
 function placar(comExcluir){
   const t=el("table");
   Object.entries(dados.jogadores).sort((a,b)=>b[1].pontos-a[1].pontos).forEach(([id,j],i)=>{
     const tr=el("tr");
-    const nome=el("td",(i+1)+"º "+j.nome+(id===eu?" (você)":"")+(id===lider(dados)?" 👑":""));
+    const nome=el("td");
+    nome.append(el("span",(i+1)+"º "),chip(j),el("span",j.nome+(id===eu?" (você)":"")+(id===lider(dados)?" ⭐":"")+(dados.equipes&&dados.estado!=="impostor"?" "+(TIMES[j.time]||"").slice(0,2):"")));
     const fim=el("td",j.pontos+" pts");
     if(comExcluir&&lider(dados)===eu&&id!==eu)fim.append(botao("Excluir",()=>{if(confirm("Excluir "+j.nome+"?"))remover(id)},"mini"));
     tr.append(nome,fim);t.append(tr);
   });
-  return card(el("strong","Jogadores"),t);
+  const c=card(el("strong","Jogadores"));
+  if(dados.equipes&&dados.estado!=="impostor"&&dados.estado!=="lobby")c.append(el("div",somaTimes(),"mut"));
+  c.append(t);return c;
 }
+const somaTimes=()=>TIMES.map((n,t)=>n+": "+doTime(dados,t).reduce((s,id)=>s+dados.jogadores[id].pontos,0)).join("  ·  ");
 function convite(){
   const link=location.origin+location.pathname+"?sala="+sala;
   const b=botao("Convidar (copiar link)",async()=>{
@@ -379,34 +523,66 @@ function rodape(){
   const f=[placar(true),convite()];
   if(lider(dados)!==eu)f.push(botao("O líder sumiu? Assumir a liderança",()=>{
     if(confirm("Assumir a liderança da sala?"))mudar(r=>{r.host=eu;return r})},"link"));
-  else if(dados.estado==="mimica"||dados.estado==="quem")f.push(botao("Encerrar partida",()=>{
+  else if(["mimica","quem","impostor"].includes(dados.estado))f.push(botao("Encerrar partida",()=>{
     if(confirm("Encerrar e voltar ao lobby?"))voltarLobby()},"sec"));
+  f.push(botao(ler("mudo")==="1"?"🔕 Som e vibração desligados":"🔔 Som e vibração ligados",()=>{guardar("mudo",ler("mudo")==="1"?"0":"1");desenhar()},"link"));
   f.push(botao("🚪 Sair do jogo",sair,"sec"));
   return f;
 }
-const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0]};
+const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0],palavras:3,cat:"Todas"};
 function seletor(valores,atual,rotulo,mudou){
   const g=el("div",null,"grade");
   valores.forEach(v=>g.append(botao(rotulo(v),()=>{mudou(v);desenhar()},v===atual?"":"sec")));
   return g;
 }
+function escolherAvatar(mudou){
+  const d=el("div"), a=el("div",null,"avs"), k=el("div",null,"avs");
+  AVATARES.forEach(v=>{const b=botao(v,()=>{meuAv=v;guardar("avatar",v);[...a.children].forEach(x=>x.classList.toggle("on",x===b));mudou&&mudou()},"opav"+(v===meuAv?" on":""));a.append(b)});
+  CORES.forEach(v=>{const b=botao("",()=>{minhaCor=v;guardar("cor",v);[...k.children].forEach(x=>x.classList.toggle("on",x===b));mudou&&mudou()},"opav"+(v===minhaCor?" on":""));b.style.background=v;b.setAttribute("aria-label","cor");k.append(b)});
+  d.append(a,k);return d;
+}
+let editando=false;
+function cartaoPerfil(){
+  const c=card();
+  c.append(botao(editando?"✔ Pronto":"🎨 Mudar meu avatar",()=>{editando=!editando;desenhar()},"sec"));
+  if(editando)c.append(escolherAvatar(()=>mudar(r=>{if(!r.jogadores[eu])return;r.jogadores[eu].av=meuAv;r.jogadores[eu].cor=minhaCor;return r})));
+  return c;
+}
+function cartaoTimes(){
+  const c=card(el("strong","Equipes"));
+  [0,1].forEach(t=>{
+    c.append(el("p",TIMES[t]));
+    doTime(dados,t).forEach(id=>{const j=dados.jogadores[id], pode=id===eu||lider(dados)===eu;
+      const b=botao("",()=>mudarTime(id),"sec");b.append(chip(j),el("span",j.nome+(pode?"  ⇄":"")));b.disabled=!pode;c.append(b)});
+  });
+  if(ordem(dados).some(id=>dados.jogadores[id].time==null))c.append(el("p","Quem entrou agora: "),...ordem(dados).filter(id=>dados.jogadores[id].time==null).map(id=>botao(dados.jogadores[id].nome+" → escolher time",()=>mudarTime(id),"sec")));
+  return c;
+}
 function telaLobby(){
-  if(lider(dados)!==eu)return [card(el("strong","Lobby"),el("p","Aguardando "+dados.jogadores[lider(dados)].nome+" escolher o jogo e começar."))];
+  const extras=[...(dados.equipes?[cartaoTimes()]:[]),cartaoPerfil()];
+  if(lider(dados)!==eu)return [card(el("strong","Lobby"),el("p","Aguardando "+dados.jogadores[lider(dados)].nome+" escolher o jogo e começar.")),...extras];
   const c=card(el("strong","Escolha o jogo"),
-    seletor(["mimica","quem"],escolha.jogo,v=>v==="mimica"?"🎭 Mímica":"❓ Quem Sou Eu",v=>escolha.jogo=v));
+    seletor(["mimica","quem","impostor"],escolha.jogo,v=>({mimica:"🎭 Mímica",quem:"❓ Quem Sou Eu",impostor:"🕵️ Impostor"})[v],v=>escolha.jogo=v));
   if(escolha.jogo==="mimica")c.append(el("p","Rodadas (cada um joga uma vez por rodada)"),seletor([3,5,10],escolha.rodadas,v=>v,v=>escolha.rodadas=v));
+  else if(escolha.jogo==="impostor")c.append(el("p","Palavras na partida (mínimo de 3 pessoas)"),seletor([1,3,5],escolha.palavras,v=>v,v=>escolha.palavras=v),
+    el("p","Categoria"),seletor(CATS_IMP,escolha.cat,v=>v,v=>escolha.cat=v));
   else c.append(el("p","Perguntas"),seletor([10,20],escolha.perguntas,v=>v,v=>escolha.perguntas=v),
     el("p","Tema"),seletor(TEMAS,escolha.tema,v=>v,v=>escolha.tema=v));
-  const falta=ordem(dados).length<2;
-  const b=botao(falta?"Esperando mais jogadores…":"▶ Começar",()=>comecar({...escolha}));b.disabled=falta;c.append(b);
-  return [c];
+  const imp=escolha.jogo==="impostor";
+  if(!imp)c.append(el("p","Modo equipes"),botao(dados.equipes?"👥 Ligado":"Desligado",alternarEquipes,dados.equipes?"":"sec"));
+  let aviso="";
+  if(ordem(dados).length<(imp?3:2))aviso="Esperando mais jogadores…";
+  else if(!imp&&dados.equipes&&!timesOk(dados,escolha.jogo))aviso=escolha.jogo==="mimica"?"Cada time precisa de 2 pessoas":"Cada time precisa de 1 pessoa";
+  else if(!imp&&dados.equipes&&doTime(dados,0).length!==doTime(dados,1).length)c.append(el("p","Times desiguais: o maior pode fazer mais pontos.","mut"));
+  const b=botao(aviso||"▶ Começar",()=>comecar({...escolha}));b.disabled=!!aviso;c.append(b);
+  return [c,...(imp?[cartaoPerfil()]:extras)];
 }
 function telaMimica(){
   const r=dados, quem=r.jogadores[r.vez], info=el("div","Rodada "+r.volta+" de "+r.config.rodadas,"mut");
   const tela=[];
   if(r.vez!==eu){
     const c=card(info,el("div","Vez de","mut"),el("div",quem?quem.nome:"…","filme"),
-      el("div",r.fase==="mimica"?r.categoria+". Chute em voz alta!":"Escolhendo…"));
+      el("div",r.fase!=="mimica"?"Escolhendo…":r.categoria+(!r.equipes?". Chute em voz alta!":quem&&quem.time===r.jogadores[eu].time?". É o seu time: chute!":". É o outro time: não vale chutar.")));
     if(lider(r)===eu)c.append(botao("Pular a vez",()=>{if(confirm("Pular a vez?"))encerrar(null)},"sec"));
     tela.push(c);
   } else {
@@ -430,7 +606,7 @@ function telaMimica(){
         contagem(t.ate),el("div",t.cat+(t.sub?" · "+t.sub:""),"mut"));
     } else {
       c.append(el("div",t.titulo,"filme"),el("div",t.cat==="🎵 Músicas"?"Faça mímica ou cantarole, sem a letra. Quem acertou?":"Faça a mímica! Quem acertou?","mut"));
-      ordem(r).filter(id=>id!==eu).forEach(id=>c.append(botao("✔ "+r.jogadores[id].nome,()=>{if(confirm(r.jogadores[id].nome+" acertou?"))encerrar(id)})));
+      ordem(r).filter(id=>id!==eu&&(!r.equipes||r.jogadores[id].time===r.jogadores[eu].time)).forEach(id=>c.append(botao("✔ "+r.jogadores[id].nome,()=>{if(confirm(r.jogadores[id].nome+" acertou?"))encerrar(id)})));
       c.append(botao("Ninguém acertou",()=>encerrar(null),"sec"));
     }
     tela.push(c);
@@ -468,7 +644,13 @@ function telaQuem(){
 function telaFim(){
   const l=Object.values(dados.jogadores).sort((a,b)=>b.pontos-a.pontos);
   const venc=l.filter(j=>j.pontos===l[0].pontos).map(j=>j.nome).join(" e ");
-  const c=card(el("div","🏆 Vencedor","mut"),el("div",venc,"filme"));
+  let campeao=venc;
+  if(dados.equipes&&dados.config.jogo!=="impostor"){
+    const s=[0,1].map(t=>doTime(dados,t).reduce((x,id)=>x+dados.jogadores[id].pontos,0));
+    campeao=s[0]===s[1]?"Empate entre os times":"Time "+TIMES[s[0]>s[1]?0:1];
+  }
+  const c=card(el("div","🏆 Vencedor","mut"),el("div",campeao,"filme"));
+  if(dados.equipes&&dados.config.jogo!=="impostor")c.append(el("p",somaTimes()));
   l.slice(0,3).forEach((j,i)=>c.append(el("div",["🥇","🥈","🥉"][i]+" "+j.nome+": "+j.pontos+" pts")));
   if(dados.ultimo)c.append(el("p",dados.ultimo,"mut"));
   if(lider(dados)===eu)c.append(botao("Voltar ao lobby",voltarLobby));
@@ -479,9 +661,13 @@ function desenhar(){
   if(!sala||!dados||!dados.jogadores||!dados.jogadores[eu])return entrada();
   guardar("ultimaSala",sala);
   const e=dados.estado||"lobby";
-  const tela=e==="mimica"?telaMimica():e==="quem"?telaQuem():e==="fim"?telaFim():telaLobby();
+  const tela=e==="mimica"?telaMimica():e==="quem"?telaQuem():e==="impostor"?telaImpostor():e==="fim"?telaFim():telaLobby();
+  if(e!=="lobby")manterTela();
+  const vezDe=e==="mimica"&&dados.vez===eu?"m"+dados.turno:e==="impostor"&&dados.imp.fase==="dicas"&&dados.imp.ids[dados.imp.vez]===eu?"i"+dados.imp.n+"."+dados.imp.rodada:"";
+  if(vezDe&&vezDe!==ultimaVez)avisar(2);
+  ultimaVez=vezDe;
   app.replaceChildren(...tela,...rodape());
-  const marca=e+"|"+dados.turno+"|"+(dados.q&&dados.q.n)+"|"+(e==="mimica"&&dados.vez===eu?meuTurno().fase+meuTurno().cat:"");
+  const marca=e+"|"+dados.turno+"|"+(dados.q&&dados.q.n)+"|"+(e==="mimica"&&dados.vez===eu?meuTurno().fase+meuTurno().cat:"")+(dados.imp?dados.imp.n+dados.imp.fase:"");
   if(marca!==ultimaTela){ultimaTela=marca;scrollTo(0,0)}
 }
 function entrada(){
@@ -491,7 +677,7 @@ function entrada(){
     const n=nome.value.trim();if(!n)return nome.focus();
     guardar("nome",n);b.disabled=true;
     try{
-      const jogador={nome:n,pontos:0,entrou:firebase.database.ServerValue.TIMESTAMP};
+      const jogador={nome:n,pontos:0,av:meuAv,cor:minhaCor,entrou:firebase.database.ServerValue.TIMESTAMP};
       if(!sala){
         const letras="ABCDEFGHJKLMNPQRSTUVWXYZ";
         sala=Array.from({length:5},()=>sorte(letras)).join("");
@@ -508,7 +694,7 @@ function entrada(){
       }
     }catch(e){b.disabled=false;falhou(e)}
   });
-  const c=card(el("strong","Como você quer ser chamado?"),nome,b);
+  const c=card(el("strong","Como você quer ser chamado?"),nome,el("p","Seu avatar"),escolherAvatar(),b);
   const anterior=ler("ultimaSala");
   if(!sala&&anterior)c.append(botao("↩ Voltar para a sala "+anterior,()=>{location.href=location.pathname+"?sala="+anterior},"sec"));
   if(sala&&carregou&&!(dados&&dados.jogadores))c.append(el("p","Sala não encontrada.","mut"),botao("Criar outra sala",()=>{location.href=location.pathname},"link"));
@@ -521,6 +707,8 @@ function ouvir(){
 // relógio: atualiza contagens e aplica o que acontece quando o tempo acaba
 setInterval(()=>{
   app.querySelectorAll("[data-ate]").forEach(d=>d.textContent=Math.max(0,Math.ceil((d.dataset.ate-agora())/1000))+" s");
+  const d=app.querySelector("[data-ate]");
+  if(d){const s=Math.ceil((d.dataset.ate-agora())/1000);if(s<=3&&s>0&&apitou!==+d.dataset.ate&&((dados.estado==="mimica"&&dados.vez===eu)||(dados.q&&dados.q.quem===eu))){apitou=+d.dataset.ate;avisar(1)}}
   app.querySelectorAll("[data-libera]").forEach(b=>b.disabled=agora()<b.dataset.libera);
   if(!dados||!dados.jogadores||!dados.jogadores[eu])return;
   if(dados.estado==="mimica"&&dados.vez===eu){const t=meuTurno();if(t.ate&&agora()>=t.ate)tempoEsgotado(t)}
@@ -531,6 +719,10 @@ if(Object.values(firebaseConfig).includes("COLE_AQUI"))app.replaceChildren(card(
 else{
   firebase.initializeApp(firebaseConfig);
   firebase.database().ref(".info/serverTimeOffset").on("value",s=>{desvio=s.val()||0});
+  firebase.database().ref(".info/connected").on("value",s=>{
+    conectado=!!s.val(); if(conectado)jaConectou=true;
+    document.getElementById("rede").hidden=conectado||!jaConectou;
+  });
   if(sala)ouvir();else entrada();
 }
 </script>
