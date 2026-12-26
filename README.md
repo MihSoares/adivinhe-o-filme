@@ -32,7 +32,7 @@ Precisa de pelo menos 3 pessoas.
 ### 👀 Quem é Mais Provável
 Aparece uma frase e cada um vota em alguém no próprio celular, sem mostrar quem votou em quem. Os resultados saem no final. Dá para usar as frases prontas ou criar as da turma.
 
-Níveis: leve, +18 e hardcore (os dois últimos são só para maiores de 18). Precisa de pelo menos 3 pessoas.
+Níveis: leve, +18 e hardcore (os dois últimos são só para maiores de 18). Dá para marcar um, dois ou os três juntos. Precisa de pelo menos 3 pessoas.
 
 ### 🏃 Caça-objetos
 O jogo pede um objeto de casa e todos têm 60 segundos para achar. Quem encontrar primeiro mostra, e outra pessoa confere. A cada 5 objetos vem um bônus que vale 2 pontos.

@@ -645,15 +645,21 @@ function ineditas(r,lista,qtd){ // evita repetir na mesma sala
 }
 
 // ---------- mais provável ----------
+function marcarNiveis(){
+  const g=el("div",null,"grade");
+  Object.keys(NIVEIS).forEach(v=>{const on=escolha.niveis.includes(v);
+    g.append(botao((on?"✔ ":"")+NIVEIS[v],()=>{escolha.niveis=on?escolha.niveis.filter(x=>x!==v):[...escolha.niveis,v];desenhar()},on?"":"sec"))});
+  return g;
+}
 function iniciarProvavel(r){
-  const {qtd,nivel}=r.config, frases=r.frases||{};
+  const {qtd,niveis}=r.config, frases=r.frases||{};
   const chaves=mistura(Object.keys(frases)).slice(0,qtd);
   const turma=chaves.map(k=>frases[k]); chaves.forEach(k=>delete frases[k]);
   let resto=qtd-turma.length;
-  const leves=nivel==="adulto"?Math.min(resto,Math.round(qtd/5)):0;
-  const prontas=[...ineditas(r,PROVAVEL.leve,leves),...ineditas(r,PROVAVEL[nivel],resto-leves)];
+  // divide as frases prontas por igual entre os níveis marcados
+  const prontas=mistura(niveis).flatMap((v,i)=>ineditas(r,PROVAVEL[v],Math.floor(resto/niveis.length)+(i<resto%niveis.length?1:0)));
   const ids=ordem(r), nomes={};ids.forEach(id=>nomes[id]=r.jogadores[id].nome);
-  r.estado="provavel"; r.mp={partida:((r.partidas=(r.partidas||0)+1)),nivel,perguntas:mistura([...turma,...prontas]),ids,nomes,n:0,k:0,fase:"voto"};
+  r.estado="provavel"; r.mp={partida:((r.partidas=(r.partidas||0)+1)),nivel:Object.keys(NIVEIS).filter(v=>niveis.includes(v)).map(v=>NIVEIS[v]).join(" · "),perguntas:mistura([...turma,...prontas]),ids,nomes,n:0,k:0,fase:"voto"};
 }
 function mudarMp(fn){
   const p=dados.mp.partida;
@@ -680,7 +686,7 @@ function telaProvavel(){
   const c=card();
   if(m.fase==="voto"){
     const v=(m.votos||{})["p"+m.n]||{};
-    c.append(el("div",NIVEIS[m.nivel]+" · Pergunta "+(m.n+1)+" de "+m.perguntas.length,"mut"),frase(m.n));
+    c.append(el("div",m.nivel+" · Pergunta "+(m.n+1)+" de "+m.perguntas.length,"mut"),frase(m.n));
     if(!m.ids.includes(eu))c.append(el("p","Você entra na próxima partida."));
     else if(v[eu])c.append(el("p","Voto guardado. Esperando os outros…"));
     else{const n=m.n;m.ids.forEach(id=>c.append(botao(nome(id)+(id===eu?" (eu)":""),()=>votarProvavel(n,id),"sec")))}
@@ -808,7 +814,7 @@ function rodape(){
   f.push(botao("🚪 Sair do jogo",sair,"sec"));
   return f;
 }
-const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0],palavras:3,cat:"Todas",qtd:10,nivel:"adulto",itens:10};
+const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0],palavras:3,cat:"Todas",qtd:10,niveis:["adulto"],itens:10};
 function seletor(valores,atual,rotulo,mudou){
   const g=el("div",null,"grade");
   valores.forEach(v=>g.append(botao(rotulo(v),()=>{mudou(v);desenhar()},v===atual?"":"sec")));
@@ -846,7 +852,7 @@ function telaLobby(){
   else if(escolha.jogo==="impostor")c.append(el("p","Palavras na partida (mínimo de 3 pessoas)"),seletor([1,3,5],escolha.palavras,v=>v,v=>escolha.palavras=v),
     el("p","Categoria"),seletor(CATS_IMP,escolha.cat,v=>v,v=>escolha.cat=v));
   else if(escolha.jogo==="provavel")c.append(el("p","Perguntas (mínimo de 3 pessoas)"),seletor([5,10,15],escolha.qtd,v=>v,v=>escolha.qtd=v),
-    el("p","Nível"),seletor(["leve","adulto","hard"],escolha.nivel,v=>NIVEIS[v],v=>escolha.nivel=v));
+    el("p","Níveis (pode marcar mais de um)"),marcarNiveis());
   else if(escolha.jogo==="caca")c.append(el("p","Objetos (a cada 5, um bônus que vale 2)"),seletor([5,10,15],escolha.itens,v=>v,v=>escolha.itens=v));
   else c.append(el("p","Perguntas"),seletor([10,20],escolha.perguntas,v=>v,v=>escolha.perguntas=v),
     el("p","Tema"),seletor(TEMAS,escolha.tema,v=>v,v=>escolha.tema=v));
@@ -854,9 +860,10 @@ function telaLobby(){
   if(!imp)c.append(el("p","Modo equipes"),botao(dados.equipes?"👥 Ligado":"Desligado",alternarEquipes,dados.equipes?"":"sec"));
   let aviso="";
   if(ordem(dados).length<min)aviso="Esperando mais jogadores…";
+  else if(escolha.jogo==="provavel"&&!escolha.niveis.length)aviso="Marque pelo menos um nível";
   else if(!imp&&dados.equipes&&!timesOk(dados,escolha.jogo))aviso=escolha.jogo==="mimica"?"Cada time precisa de 2 pessoas":"Cada time precisa de 1 pessoa";
   else if(!imp&&dados.equipes&&doTime(dados,0).length!==doTime(dados,1).length)c.append(el("p","Times desiguais: o maior pode fazer mais pontos.","mut"));
-  const b=botao(aviso||"▶ Começar",()=>{if(escolha.jogo==="provavel"&&escolha.nivel==="hard"&&!confirm("Nível hardcore: todo mundo aqui é maior de 18 e topa?"))return;comecar({...escolha})});b.disabled=!!aviso;c.append(b);
+  const b=botao(aviso||"▶ Começar",()=>{if(escolha.jogo==="provavel"&&escolha.niveis.includes("hard")&&!confirm("Tem frases hardcore: todo mundo aqui é maior de 18 e topa?"))return;comecar({...escolha,niveis:[...escolha.niveis]})});b.disabled=!!aviso;c.append(b);
   return [c,...(imp?[cartaoFrases(),cartaoPerfil()]:extras)];
 }
 function telaMimica(){
