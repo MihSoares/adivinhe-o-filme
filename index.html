@@ -193,6 +193,141 @@ const PERGUNTAS={
 "Quem é o ouriço azul super veloz?|Sonic|Tails|Knuckles|Crash|Shadow",
 "Qual princesa perdeu um sapatinho de cristal?|Cinderela|Bela|Aurora|Ariel|Jasmine"]
 };
+const L2=s=>s.trim().split("\n");
+const PROVAVEL={
+leve:L2(`
+dormir no meio do filme
+chegar atrasado no próprio aniversário
+perder o celular que está na própria mão
+rir numa hora que não podia
+queimar o miojo
+esquecer o aniversário de um parente
+chorar vendo propaganda
+ficar famoso
+ganhar na loteria e perder o bilhete
+sumir do grupo da família
+responder a mensagem três dias depois
+dizer “tô chegando” ainda de pijama
+comer a última fatia sem perguntar
+adotar um bicho sem avisar ninguém
+se perder mesmo usando o GPS
+contar a mesma história pela décima vez
+fazer drama por uma picada de mosquito
+ficar rico primeiro
+virar meme
+cair na rua e fingir que nada aconteceu
+dar golpe na brincadeira e se entregar rindo
+ser o último a ir embora da festa
+começar uma dieta toda segunda
+brigar com o controle remoto`),
+adulto:L2(`
+mandar mensagem para o ex depois de beber
+passar vergonha bêbado e jurar que não lembra
+beijar alguém e não lembrar o nome
+ficar com o ex “só mais uma vez”
+estar ficando com alguém e não contar para ninguém
+dormir no banheiro da festa
+ficar devendo no bar e sumir
+chorar bêbado falando de um amor antigo
+dizer que vai tomar uma só e ser carregado para casa
+stalkear o ex e curtir uma foto sem querer
+ter três contatinhos ao mesmo tempo
+dar match com alguém e sumir
+pegar o contatinho de um amigo sem saber
+mentir que está em casa para fugir de um encontro
+se apaixonar no primeiro beijo
+beijar mais de uma pessoa na mesma festa
+acordar sem saber como chegou em casa
+gastar o salário inteiro em um rolê
+mandar áudio de cinco minutos bêbado
+namorar alguém que a família inteira detesta
+casar escondido
+inventar uma desculpa absurda para faltar no trabalho
+vomitar no carro de aplicativo
+ser o primeiro a ficar bêbado
+levar um fora e insistir
+ter um crush secreto em alguém comprometido`),
+hard:L2(`
+ser expulso de um motel por causa do barulho
+mandar nude para a pessoa errada
+ser flagrado no carro em um momento íntimo
+ter uma algema guardada em casa
+topar um ménage
+ter nudes esquecidos na galeria
+fazer sexo em um lugar público
+ter um brinquedo erótico escondido no quarto
+criar um perfil de conteúdo adulto
+transar no primeiro encontro
+ser ouvido pelos vizinhos
+quebrar a cama
+ir para o motel no horário de almoço
+esquecer uma peça íntima na casa de alguém
+errar o nome na hora H
+dormir no meio do sexo
+ter a maior lista de ficadas
+topar uma praia de nudismo
+mandar uma foto ousada no trabalho sem querer
+ter um histórico de navegador que precisa ser apagado
+gravar um vídeo íntimo
+ter uma fantasia que ninguém imagina
+ficar com duas pessoas na mesma noite
+sair de um encontro direto pro trabalho com a mesma roupa
+fingir um orgasmo
+entrar num sex shop só “para olhar” e sair com sacola
+ter um ficante fixo que jura ser só amizade`)
+};
+const CACA=L2(`
+uma colher de pau
+algo vermelho
+algo azul
+algo amarelo
+algo verde
+uma meia
+um chinelo
+um controle remoto
+um carregador de celular
+um livro
+uma caneta
+uma moeda
+um copo de plástico
+uma tampa de panela
+um prendedor de roupa
+uma escova de cabelo
+um boné ou chapéu
+uma almofada
+um rolo de papel higiênico
+uma chave
+um par de óculos
+uma toalha
+um relógio
+um brinquedo
+uma foto impressa
+uma sacola
+um guarda-chuva
+algo que faz barulho
+algo redondo
+algo macio
+algo gelado
+algo que comece com a letra C
+algo que comece com a letra P
+um perfume
+um batom ou protetor labial
+uma fruta
+um pote com tampa
+um fone de ouvido
+uma camiseta preta
+um sapato sem o par`);
+const CACA_BONUS=L2(`
+uma meia sem par
+algo mais velho que você
+uma embalagem de ketchup ou molho guardada
+um enfeite de Natal
+um boleto ou nota fiscal antiga
+um carregador que ninguém sabe de quê é
+uma pilha
+um objeto com um bicho desenhado
+algo com o nome de uma cidade
+um pote de sorvete sem sorvete`);
 const app=document.getElementById("app");
 const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -249,11 +384,15 @@ function proximaVez(r){
 }
 function comecar(config){
   mudar(r=>{
-    const o=ordem(r); if(o.length<(config.jogo==="impostor"?3:2))return;
-    if(config.jogo!=="impostor"&&r.equipes&&!timesOk(r,config.jogo))return;
+    const o=ordem(r); if(o.length<minimo(config.jogo))return;
+    if(temEquipes(config.jogo)&&r.equipes&&!timesOk(r,config.jogo))return;
     o.forEach(id=>r.jogadores[id].pontos=0);
     r.config=config; r.ultimo=null;
-    if(config.jogo==="impostor"){
+    if(config.jogo==="provavel"){
+      iniciarProvavel(r);
+    } else if(config.jogo==="caca"){
+      r.estado="caca"; r.cc=novaCaca(r,0);
+    } else if(config.jogo==="impostor"){
       r.estado="impostor"; r.imp=novaPalavra(r,1);
     } else if(config.jogo==="mimica"){
       r.estado="mimica"; r.volta=1; r.feitos={}; r.vez=o[0]; r.turno=(r.turno||0)+1; r.categoria=null; r.fase=null;
@@ -270,7 +409,7 @@ function comecar(config){
     return r;
   });
 }
-function voltarLobby(){mudar(r=>{r.estado="lobby";r.q=null;r.imp=null;r.ultimo=null;return r})}
+function voltarLobby(){mudar(r=>{r.estado="lobby";r.q=null;r.imp=null;r.mp=null;r.cc=null;r.ultimo=null;return r})}
 const doTime=(r,t)=>ordem(r).filter(id=>r.jogadores[id].time===t);
 const timesOk=(r,jogo)=>[0,1].every(t=>doTime(r,t).length>=(jogo==="mimica"?2:1));
 function alternarEquipes(){mudar(r=>{
@@ -292,6 +431,8 @@ function remover(id){
       else{r.vez=o[o.length-1];proximaVez(r)}
     }
     if(r.estado==="impostor")tirarDoImpostor(r,id);
+    if(r.estado==="provavel")tirarDoProvavel(r,id);
+    if(r.estado==="caca"&&r.cc.fila)r.cc.fila=r.cc.fila.filter(x=>x!==id);
     if(r.estado==="quem"){
       if(r.q.quem===id)r.q.quem=null;
       if(o.every(x=>(r.q.erraram||{})[x]))r.q.revelado=true;
@@ -492,6 +633,144 @@ function telaImpostor(){
   return [c];
 }
 
+const temEquipes=j=>["mimica","quem","caca"].includes(j);
+const minimo=j=>j==="impostor"||j==="provavel"?3:2;
+const NIVEIS={leve:"😄 Leve",adulto:"🍻 +18",hard:"🔥 Hardcore"};
+const mistura=l=>{const a=[...l];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function ineditas(r,lista,qtd){ // evita repetir na mesma sala
+  r.usadasF=r.usadasF||{};
+  let l=lista.filter(t=>!r.usadasF[chave(t)]);
+  if(l.length<qtd){lista.forEach(t=>delete r.usadasF[chave(t)]);l=lista}
+  const s=mistura(l).slice(0,qtd); s.forEach(t=>r.usadasF[chave(t)]=true); return s;
+}
+
+// ---------- mais provável ----------
+function iniciarProvavel(r){
+  const {qtd,nivel}=r.config, frases=r.frases||{};
+  const chaves=mistura(Object.keys(frases)).slice(0,qtd);
+  const turma=chaves.map(k=>frases[k]); chaves.forEach(k=>delete frases[k]);
+  let resto=qtd-turma.length;
+  const leves=nivel==="adulto"?Math.min(resto,Math.round(qtd/5)):0;
+  const prontas=[...ineditas(r,PROVAVEL.leve,leves),...ineditas(r,PROVAVEL[nivel],resto-leves)];
+  const ids=ordem(r), nomes={};ids.forEach(id=>nomes[id]=r.jogadores[id].nome);
+  r.estado="provavel"; r.mp={partida:((r.partidas=(r.partidas||0)+1)),nivel,perguntas:mistura([...turma,...prontas]),ids,nomes,n:0,k:0,fase:"voto"};
+}
+function mudarMp(fn){
+  const p=dados.mp.partida;
+  mudar(r=>{if(r.estado!=="provavel"||r.mp.partida!==p)return;if(fn(r,r.mp)===false)return;return r});
+}
+function avancar(m){m.n++;if(m.n>=m.perguntas.length){m.fase="resultado";m.k=0}}
+function conferirVotos(m){const v=(m.votos||{})["p"+m.n]||{};if(m.ids.every(id=>v[id]))avancar(m)}
+function votarProvavel(n,alvo){mudarMp((r,m)=>{
+  if(m.fase!=="voto"||m.n!==n||!m.ids.includes(eu))return false;
+  m.votos=m.votos||{};const v=m.votos["p"+n]=m.votos["p"+n]||{};v[eu]=alvo;conferirVotos(m);
+})}
+function tirarDoProvavel(r,id){
+  const m=r.mp; m.ids=m.ids.filter(x=>x!==id);
+  if(m.fase!=="voto")return;
+  const v=(m.votos||{})["p"+m.n]; if(v)delete v[id];
+  if(m.ids.length<2){m.fase="resultado";m.k=0;return}
+  conferirVotos(m);
+}
+const contar=(m,i)=>{const c={};Object.values((m.votos||{})["p"+i]||{}).forEach(a=>c[a]=(c[a]||0)+1);return c};
+const topo=c=>{const max=Math.max(0,...Object.values(c));return [max,Object.keys(c).filter(k=>c[k]===max)]};
+function telaProvavel(){
+  const r=dados,m=r.mp,nome=id=>m.nomes[id]||"…",lid=lider(r)===eu;
+  const frase=i=>el("h2","Quem é mais provável de "+m.perguntas[i].replace(/[?.\s]+$/,"")+"?");
+  const c=card();
+  if(m.fase==="voto"){
+    const v=(m.votos||{})["p"+m.n]||{};
+    c.append(el("div",NIVEIS[m.nivel]+" · Pergunta "+(m.n+1)+" de "+m.perguntas.length,"mut"),frase(m.n));
+    if(!m.ids.includes(eu))c.append(el("p","Você entra na próxima partida."));
+    else if(v[eu])c.append(el("p","Voto guardado. Esperando os outros…"));
+    else{const n=m.n;m.ids.forEach(id=>c.append(botao(nome(id)+(id===eu?" (eu)":""),()=>votarProvavel(n,id),"sec")))}
+    c.append(el("div",Object.keys(v).length+" de "+m.ids.length+" votaram","mut"));
+    if(lid){const n=m.n;c.append(botao("Pular esta pergunta",()=>mudarMp((r,x)=>{if(x.fase!=="voto"||x.n!==n)return false;avancar(x)}),"link"))}
+    return [c];
+  }
+  const total=m.perguntas.length;
+  if(m.k<total){
+    const [max,quem]=topo(contar(m,m.k)), k=m.k;
+    c.append(el("div","🥁 Resultado "+(k+1)+" de "+total,"mut"),frase(k));
+    if(max)c.append(el("div",quem.map(nome).join(" e "),"filme"),el("p",max+(max>1?" votos":" voto")+(quem.length>1?" cada":"")));
+    else c.append(el("p","Ninguém votou nesta."));
+    if(lid)c.append(botao(k+1<total?"Próximo resultado":"Ver o resumo",()=>mudarMp((r,x)=>{if(x.k!==k)return false;x.k++})));
+    else c.append(el("div","Aguardando o líder…","mut"));
+  }else{
+    const geral={};m.perguntas.forEach((p,i)=>Object.entries(contar(m,i)).forEach(([id,v])=>geral[id]=(geral[id]||0)+v));
+    const [max,quem]=topo(geral);
+    c.append(el("div","🏅 Mais citado da partida","mut"),el("div",max?quem.map(nome).join(" e "):"Ninguém","filme"));
+    m.perguntas.forEach((p,i)=>{const [v,q]=topo(contar(m,i));c.append(el("p",p+": "+(v?q.map(nome).join(" e "):"sem votos"),"mut"))});
+    if(lid)c.append(botao("Voltar ao lobby",voltarLobby));
+  }
+  return [c];
+}
+const campoFrase=el("input");campoFrase.maxLength=120;campoFrase.placeholder="ex.: sumir no meio da festa";
+let escrevendo=false;
+function cartaoFrases(){
+  const total=Object.keys(dados.frases||{}).length;
+  const c=card(botao(escrevendo?"✔ Pronto":"✍️ Criar frase para o Mais Provável",()=>{escrevendo=!escrevendo;desenhar()},"sec"));
+  if(escrevendo){
+    const enviar=()=>{const t=campoFrase.value.trim().replace(/^quem (é|e) mais prov[aá]vel( de)?\s*/i,"");if(!t)return;campoFrase.value="";
+      const k="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      mudar(r=>{r.frases=r.frases||{};r.frases[k]=t;return r})};
+    campoFrase.onkeydown=e=>{if(e.key==="Enter")enviar()};
+    c.append(el("p","Quem é mais provável de…"),campoFrase,botao("Enviar (ninguém vê quem escreveu)",enviar));
+  }
+  c.append(el("div",total+(total===1?" frase da turma guardada":" frases da turma guardadas"),"mut"));
+  return c;
+}
+
+// ---------- caça-objetos ----------
+function novaCaca(r,n){
+  const bonus=n%5===4;
+  return {n,total:r.config.itens,bonus,item:ineditas(r,bonus?CACA_BONUS:CACA,1)[0],ate:agora()+60000,fase:"busca"};
+}
+function mudarCaca(fn){
+  const n=dados.cc.n;
+  mudar(r=>{if(r.estado!=="caca"||r.cc.n!==n)return;if(fn(r,r.cc)===false)return;return r});
+}
+const achei=()=>mudarCaca((r,c)=>{
+  if(c.fase!=="busca"||agora()>=c.ate||(c.fila||[]).includes(eu))return false;
+  c.fila=[...(c.fila||[]),eu];
+});
+function juiz(r){ // o líder, a não ser que o objeto seja dele ou do time dele
+  const p=(r.cc.fila||[])[0]; if(!p)return null;
+  const pode=id=>id!==p&&(!r.equipes||r.jogadores[id].time!==r.jogadores[p].time);
+  return pode(lider(r))?lider(r):ordem(r).find(pode)||lider(r);
+}
+const julgar=(quem,ok)=>mudarCaca((r,c)=>{
+  if(c.fase!=="busca"||(c.fila||[])[0]!==quem||!r.jogadores[quem])return false;
+  if(ok){r.jogadores[quem].pontos+=c.bonus?2:1;c.ganhou=r.jogadores[quem].nome;c.fase="resultado"}
+  else{c.fila=c.fila.slice(1);if(!c.fila.length&&agora()>=c.ate)c.fase="resultado"}
+});
+const encerrarBusca=()=>mudarCaca((r,c)=>{if(c.fase!=="busca"||(c.fila||[]).length||agora()<c.ate)return false;c.fase="resultado"});
+function telaCaca(){
+  const r=dados,cc=r.cc,lid=lider(r)===eu,fila=(cc.fila||[]).filter(id=>r.jogadores[id]);
+  const c=card(el("div",(cc.bonus?"⭐ BÔNUS (vale 2) · ":"")+"Objeto "+(cc.n+1)+" de "+cc.total,"mut"),el("div",cc.item,"filme"));
+  if(cc.fase==="busca"){
+    c.append(contagem(cc.ate));
+    if(!fila.includes(eu)){const b=botao("🙋 Achei!",achei,"campainha");b.dataset.fim=cc.ate;b.disabled=agora()>=cc.ate;c.append(b)}
+    if(fila.length){
+      const p=fila[0],j=juiz(r);
+      c.append(el("h2",(p===eu?"Você":r.jogadores[p].nome)+" achou primeiro: mostre!"));
+      if(j===eu)c.append(botao("✅ Valeu",()=>julgar(p,true),"certa"),botao("❌ Não valeu",()=>julgar(p,false),"sec"));
+      else c.append(el("div",r.jogadores[j].nome+" vai conferir","mut"));
+      if(fila.length>1)c.append(el("div","Na fila: "+fila.slice(1).map(id=>r.jogadores[id].nome).join(", "),"mut"));
+    }
+    if(lid)c.append(botao("Pular este objeto",()=>mudarCaca((r,x)=>{if(x.fase!=="busca")return false;x.fila=null;x.fase="resultado"}),"link"));
+  }else{
+    c.append(el("h2",cc.ganhou?cc.ganhou+" levou o ponto!":"Ninguém pontuou."));
+    if(lid)c.append(botao(cc.n+1<cc.total?"Próximo objeto":"Ver o resultado",()=>mudarCaca((r,x)=>{
+      if(x.fase!=="resultado")return false;
+      if(x.n+1>=x.total){r.estado="fim";return}
+      r.cc=novaCaca(r,x.n+1);
+    })));
+    else c.append(el("div","Aguardando o líder…","mut"));
+  }
+  return [c];
+}
+
 // ---------- telas ----------
 function contagem(ate){const d=el("div",Math.max(0,Math.ceil((ate-agora())/1000))+" s","tempo");d.dataset.ate=ate;return d}
 function placar(comExcluir){
@@ -499,13 +778,13 @@ function placar(comExcluir){
   Object.entries(dados.jogadores).sort((a,b)=>b[1].pontos-a[1].pontos).forEach(([id,j],i)=>{
     const tr=el("tr");
     const nome=el("td");
-    nome.append(el("span",(i+1)+"º "),chip(j),el("span",j.nome+(id===eu?" (você)":"")+(id===lider(dados)?" ⭐":"")+(dados.equipes&&dados.estado!=="impostor"?" "+(TIMES[j.time]||"").slice(0,2):"")));
+    nome.append(el("span",(i+1)+"º "),chip(j),el("span",j.nome+(id===eu?" (você)":"")+(id===lider(dados)?" ⭐":"")+(dados.equipes&&temEquipes(dados.config&&dados.estado!=="lobby"?dados.config.jogo:"")?" "+(TIMES[j.time]||"").slice(0,2):"")));
     const fim=el("td",j.pontos+" pts");
     if(comExcluir&&lider(dados)===eu&&id!==eu)fim.append(botao("Excluir",()=>{if(confirm("Excluir "+j.nome+"?"))remover(id)},"mini"));
     tr.append(nome,fim);t.append(tr);
   });
   const c=card(el("strong","Jogadores"));
-  if(dados.equipes&&dados.estado!=="impostor"&&dados.estado!=="lobby")c.append(el("div",somaTimes(),"mut"));
+  if(dados.equipes&&dados.estado!=="lobby"&&temEquipes(dados.config.jogo))c.append(el("div",somaTimes(),"mut"));
   c.append(t);return c;
 }
 const somaTimes=()=>TIMES.map((n,t)=>n+": "+doTime(dados,t).reduce((s,id)=>s+dados.jogadores[id].pontos,0)).join("  ·  ");
@@ -523,13 +802,13 @@ function rodape(){
   const f=[placar(true),convite()];
   if(lider(dados)!==eu)f.push(botao("O líder sumiu? Assumir a liderança",()=>{
     if(confirm("Assumir a liderança da sala?"))mudar(r=>{r.host=eu;return r})},"link"));
-  else if(["mimica","quem","impostor"].includes(dados.estado))f.push(botao("Encerrar partida",()=>{
+  else if(["mimica","quem","impostor","caca","provavel"].includes(dados.estado))f.push(botao("Encerrar partida",()=>{
     if(confirm("Encerrar e voltar ao lobby?"))voltarLobby()},"sec"));
   f.push(botao(ler("mudo")==="1"?"🔕 Som e vibração desligados":"🔔 Som e vibração ligados",()=>{guardar("mudo",ler("mudo")==="1"?"0":"1");desenhar()},"link"));
   f.push(botao("🚪 Sair do jogo",sair,"sec"));
   return f;
 }
-const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0],palavras:3,cat:"Todas"};
+const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0],palavras:3,cat:"Todas",qtd:10,nivel:"adulto",itens:10};
 function seletor(valores,atual,rotulo,mudou){
   const g=el("div",null,"grade");
   valores.forEach(v=>g.append(botao(rotulo(v),()=>{mudou(v);desenhar()},v===atual?"":"sec")));
@@ -559,23 +838,26 @@ function cartaoTimes(){
   return c;
 }
 function telaLobby(){
-  const extras=[...(dados.equipes?[cartaoTimes()]:[]),cartaoPerfil()];
+  const extras=[...(dados.equipes?[cartaoTimes()]:[]),cartaoFrases(),cartaoPerfil()];
   if(lider(dados)!==eu)return [card(el("strong","Lobby"),el("p","Aguardando "+dados.jogadores[lider(dados)].nome+" escolher o jogo e começar.")),...extras];
   const c=card(el("strong","Escolha o jogo"),
-    seletor(["mimica","quem","impostor"],escolha.jogo,v=>({mimica:"🎭 Mímica",quem:"❓ Quem Sou Eu",impostor:"🕵️ Impostor"})[v],v=>escolha.jogo=v));
+    seletor(["mimica","quem","impostor","provavel","caca"],escolha.jogo,v=>({mimica:"🎭 Mímica",quem:"❓ Quem Sou Eu",impostor:"🕵️ Impostor",provavel:"👀 Mais Provável",caca:"🏃 Caça-objetos"})[v],v=>escolha.jogo=v));
   if(escolha.jogo==="mimica")c.append(el("p","Rodadas (cada um joga uma vez por rodada)"),seletor([3,5,10],escolha.rodadas,v=>v,v=>escolha.rodadas=v));
   else if(escolha.jogo==="impostor")c.append(el("p","Palavras na partida (mínimo de 3 pessoas)"),seletor([1,3,5],escolha.palavras,v=>v,v=>escolha.palavras=v),
     el("p","Categoria"),seletor(CATS_IMP,escolha.cat,v=>v,v=>escolha.cat=v));
+  else if(escolha.jogo==="provavel")c.append(el("p","Perguntas (mínimo de 3 pessoas)"),seletor([5,10,15],escolha.qtd,v=>v,v=>escolha.qtd=v),
+    el("p","Nível"),seletor(["leve","adulto","hard"],escolha.nivel,v=>NIVEIS[v],v=>escolha.nivel=v));
+  else if(escolha.jogo==="caca")c.append(el("p","Objetos (a cada 5, um bônus que vale 2)"),seletor([5,10,15],escolha.itens,v=>v,v=>escolha.itens=v));
   else c.append(el("p","Perguntas"),seletor([10,20],escolha.perguntas,v=>v,v=>escolha.perguntas=v),
     el("p","Tema"),seletor(TEMAS,escolha.tema,v=>v,v=>escolha.tema=v));
-  const imp=escolha.jogo==="impostor";
+  const imp=!temEquipes(escolha.jogo), min=minimo(escolha.jogo);
   if(!imp)c.append(el("p","Modo equipes"),botao(dados.equipes?"👥 Ligado":"Desligado",alternarEquipes,dados.equipes?"":"sec"));
   let aviso="";
-  if(ordem(dados).length<(imp?3:2))aviso="Esperando mais jogadores…";
+  if(ordem(dados).length<min)aviso="Esperando mais jogadores…";
   else if(!imp&&dados.equipes&&!timesOk(dados,escolha.jogo))aviso=escolha.jogo==="mimica"?"Cada time precisa de 2 pessoas":"Cada time precisa de 1 pessoa";
   else if(!imp&&dados.equipes&&doTime(dados,0).length!==doTime(dados,1).length)c.append(el("p","Times desiguais: o maior pode fazer mais pontos.","mut"));
-  const b=botao(aviso||"▶ Começar",()=>comecar({...escolha}));b.disabled=!!aviso;c.append(b);
-  return [c,...(imp?[cartaoPerfil()]:extras)];
+  const b=botao(aviso||"▶ Começar",()=>{if(escolha.jogo==="provavel"&&escolha.nivel==="hard"&&!confirm("Nível hardcore: todo mundo aqui é maior de 18 e topa?"))return;comecar({...escolha})});b.disabled=!!aviso;c.append(b);
+  return [c,...(imp?[cartaoFrases(),cartaoPerfil()]:extras)];
 }
 function telaMimica(){
   const r=dados, quem=r.jogadores[r.vez], info=el("div","Rodada "+r.volta+" de "+r.config.rodadas,"mut");
@@ -645,12 +927,12 @@ function telaFim(){
   const l=Object.values(dados.jogadores).sort((a,b)=>b.pontos-a.pontos);
   const venc=l.filter(j=>j.pontos===l[0].pontos).map(j=>j.nome).join(" e ");
   let campeao=venc;
-  if(dados.equipes&&dados.config.jogo!=="impostor"){
+  if(dados.equipes&&temEquipes(dados.config.jogo)){
     const s=[0,1].map(t=>doTime(dados,t).reduce((x,id)=>x+dados.jogadores[id].pontos,0));
     campeao=s[0]===s[1]?"Empate entre os times":"Time "+TIMES[s[0]>s[1]?0:1];
   }
   const c=card(el("div","🏆 Vencedor","mut"),el("div",campeao,"filme"));
-  if(dados.equipes&&dados.config.jogo!=="impostor")c.append(el("p",somaTimes()));
+  if(dados.equipes&&temEquipes(dados.config.jogo))c.append(el("p",somaTimes()));
   l.slice(0,3).forEach((j,i)=>c.append(el("div",["🥇","🥈","🥉"][i]+" "+j.nome+": "+j.pontos+" pts")));
   if(dados.ultimo)c.append(el("p",dados.ultimo,"mut"));
   if(lider(dados)===eu)c.append(botao("Voltar ao lobby",voltarLobby));
@@ -661,13 +943,15 @@ function desenhar(){
   if(!sala||!dados||!dados.jogadores||!dados.jogadores[eu])return entrada();
   guardar("ultimaSala",sala);
   const e=dados.estado||"lobby";
-  const tela=e==="mimica"?telaMimica():e==="quem"?telaQuem():e==="impostor"?telaImpostor():e==="fim"?telaFim():telaLobby();
+  const digitando=document.activeElement===campoFrase; // antes de o campo mudar de lugar
+  const tela=e==="mimica"?telaMimica():e==="quem"?telaQuem():e==="impostor"?telaImpostor():e==="provavel"?telaProvavel():e==="caca"?telaCaca():e==="fim"?telaFim():telaLobby();
   if(e!=="lobby")manterTela();
   const vezDe=e==="mimica"&&dados.vez===eu?"m"+dados.turno:e==="impostor"&&dados.imp.fase==="dicas"&&dados.imp.ids[dados.imp.vez]===eu?"i"+dados.imp.n+"."+dados.imp.rodada:"";
   if(vezDe&&vezDe!==ultimaVez)avisar(2);
   ultimaVez=vezDe;
   app.replaceChildren(...tela,...rodape());
-  const marca=e+"|"+dados.turno+"|"+(dados.q&&dados.q.n)+"|"+(e==="mimica"&&dados.vez===eu?meuTurno().fase+meuTurno().cat:"")+(dados.imp?dados.imp.n+dados.imp.fase:"");
+  if(digitando&&campoFrase.isConnected)campoFrase.focus();
+  const marca=e+"|"+dados.turno+"|"+(dados.q&&dados.q.n)+"|"+(e==="mimica"&&dados.vez===eu?meuTurno().fase+meuTurno().cat:"")+(dados.imp?dados.imp.n+dados.imp.fase:"")+(dados.mp?dados.mp.partida+dados.mp.fase+dados.mp.n+"."+dados.mp.k:"")+(dados.cc?dados.cc.n+dados.cc.fase:"");
   if(marca!==ultimaTela){ultimaTela=marca;scrollTo(0,0)}
 }
 function entrada(){
@@ -709,8 +993,10 @@ setInterval(()=>{
   app.querySelectorAll("[data-ate]").forEach(d=>d.textContent=Math.max(0,Math.ceil((d.dataset.ate-agora())/1000))+" s");
   const d=app.querySelector("[data-ate]");
   if(d){const s=Math.ceil((d.dataset.ate-agora())/1000);if(s<=3&&s>0&&apitou!==+d.dataset.ate&&((dados.estado==="mimica"&&dados.vez===eu)||(dados.q&&dados.q.quem===eu))){apitou=+d.dataset.ate;avisar(1)}}
+  app.querySelectorAll("[data-fim]").forEach(b=>b.disabled=agora()>=b.dataset.fim);
   app.querySelectorAll("[data-libera]").forEach(b=>b.disabled=agora()<b.dataset.libera);
   if(!dados||!dados.jogadores||!dados.jogadores[eu])return;
+  if(dados.estado==="caca"&&dados.cc.fase==="busca"&&!(dados.cc.fila||[]).length&&agora()>=dados.cc.ate+(lider(dados)===eu?0:3000))encerrarBusca();
   if(dados.estado==="mimica"&&dados.vez===eu){const t=meuTurno();if(t.ate&&agora()>=t.ate)tempoEsgotado(t)}
   if(dados.estado==="quem"&&dados.q.quem&&agora()>=dados.q.ate+(dados.q.quem===eu?0:3000))responder(dados.q.n,dados.q.quem,null);
 },250);
