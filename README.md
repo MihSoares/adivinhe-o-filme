@@ -30,7 +30,7 @@ Todos veem a mesma palavra, menos o impostor, que só sabe a categoria. Cada um 
 Precisa de pelo menos 3 pessoas.
 
 ### 👀 Quem é Mais Provável
-Aparece uma frase e cada um vota em alguém no próprio celular, sem mostrar quem votou em quem. Os resultados saem no final. Dá para usar as frases prontas ou criar as da turma.
+Aparece uma frase e cada um vota em alguém no próprio celular, sem mostrar quem votou em quem. Os resultados saem no final. Dá para criar as frases da turma, e o jogo completa com as prontas. O líder escolhe 10, 20 ou 30 frases.
 
 Níveis: leve, +18 e hardcore (os dois últimos são só para maiores de 18). Dá para marcar um, dois ou os três juntos. Precisa de pelo menos 3 pessoas.
 
