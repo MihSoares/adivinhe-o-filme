@@ -37,6 +37,11 @@ Níveis: leve, +18 e hardcore (os dois últimos são só para maiores de 18). D�
 ### 🏃 Caça-objetos
 O jogo pede um objeto de casa e todos têm 60 segundos para achar. Quem encontrar primeiro mostra, e outra pessoa confere. A cada 5 objetos vem um bônus que vale 2 pontos.
 
+### 🐺 Lobisomem
+Uma noite e uma votação, baseado no jogo de cartas Lobisomem por Uma Noite. O celular do líder narra a noite em voz alta, e cada um age na própria tela.
+
+De 3 a 7 jogadores segue a distribuição do manual; de 8 a 12 usa uma adaptação nossa.
+
 ## Modo equipes
 
 Disponível na Mímica, no Quem Sou Eu e no Caça-objetos: time vermelho contra time azul.

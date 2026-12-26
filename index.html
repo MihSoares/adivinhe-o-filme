@@ -32,6 +32,26 @@ button:disabled{opacity:.55;cursor:default}
 button.certa{background:#4ade80;color:#052e16;opacity:1}
 button.link{background:none;color:var(--mut);text-decoration:underline;font-weight:400}
 button.mini{width:auto;padding:4px 8px;margin:0 0 0 8px;font-size:12px;background:#3b3166;color:var(--txt)}
+body.noite{background:#05030f}
+body.noite .card{background:#0d0a1c}
+body.noite button,body.noite button.carta:disabled{opacity:.8}
+.mesa{position:relative;margin:12px -8px 4px}
+.tampo{position:absolute;inset:34px 26px;border-radius:50%;background:radial-gradient(#2f6b4f,#1d4534);border:8px solid #7a4a24;box-shadow:0 6px 18px #0008}
+button.carta{width:54px;height:76px;margin:0;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#3b3166;border:2px solid #8b7be0;border-radius:9px;color:var(--txt);font-size:11px;box-shadow:0 3px 8px #0007}
+button.carta.lugar{position:absolute;transform:translate(-50%,-50%);width:60px;height:80px}
+button.carta:disabled{opacity:1}
+button.carta.aberta{background:#fdf6e3;color:#1b1436;border-color:#ffc94a}
+button.carta.minha{border-color:#ffc94a;border-style:dashed}
+.carta .face{font-size:24px;line-height:1.2}
+.carta .papel{font-weight:800;font-size:8.5px;white-space:nowrap}
+.dono{display:flex;align-items:center;gap:2px;max-width:100%;overflow:hidden;white-space:nowrap}
+.dono span:last-child{overflow:hidden;text-overflow:ellipsis}
+.dono .av{width:16px;height:16px;font-size:10px;margin:0;flex:none}
+.centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.centro .titulo{font-size:11px;color:#d9f2e6;margin-bottom:6px}
+.cemiterio{display:flex;gap:6px}
+.cemiterio button.carta{width:46px;height:66px}
+.vaga{width:46px;height:66px;border:2px dashed #9fd3bb;border-radius:9px}
 .campainha{background:#ff5d6c;color:#2b0308;font-size:22px;padding:20px}
 </style>
 </head>
@@ -522,6 +542,243 @@ cair da cama na hora H
 ter cãibra no meio do sexo
 tentar uma posição da internet e se machucar
 `));
+// ---------- lobisomem por uma noite ----------
+const PAPEIS={
+ lobo:["🐺","Lobisomem","Time dos Lobisomens. À noite reconhece os outros lobos e espia o cemitério. Não seja executado."],
+ cacador:["🏹","Caçador","Time dos Aldeões. Esconde uma carta do cemitério sem ver. Se você sobreviver e ela for um Lobisomem, os Aldeões vencem."],
+ bruxa:["🧙","Bruxa","Time dos Aldeões. Vê a carta de outro jogador."],
+ vampiro:["🧛","Vampiro","Time dos Aldeões. Pode trocar sua carta com a de outro jogador ou do cemitério."],
+ mumia:["⚰️","Múmia","Time dos Mortos. Vocês vencem se um Morto for executado."],
+ esqueleto:["💀","Esqueleto","Time dos Mortos. Vocês vencem se um Morto for executado."],
+ zumbi:["🧟","Zumbi","Troca a sua carta por uma do cemitério e passa a ser o novo personagem, com o poder dele."],
+ aldeao:["🧑‍🌾","Aldeão","Time dos Aldeões. Sem poder: preste atenção e ajude a achar um Lobisomem."]
+};
+const rot=p=>PAPEIS[p][0]+" "+PAPEIS[p][1];
+const timeDe=p=>p==="lobo"?"lobos":p==="mumia"||p==="esqueleto"?"mortos":"aldeoes";
+// jogadores: [lobos, caçador, bruxa, vampiro, mortos, zumbi, aldeões]. 3 a 7 seguem o manual.
+const BARALHO={3:[1,1,1,1,1,1,0],4:[2,1,1,1,1,1,0],5:[2,1,1,1,2,1,0],6:[2,1,1,1,2,1,1],7:[2,1,1,1,2,1,2],
+ 8:[2,1,1,1,2,1,3],9:[3,1,1,1,2,1,3],10:[3,1,1,1,2,1,4],11:[3,1,2,1,2,1,4],12:[3,1,2,1,2,1,5]};
+function baralho(n){
+  const [l,c,b,v,m,z,a]=BARALHO[n], rep=(p,q)=>Array(q).fill(p);
+  const mortos=m===2?["mumia","esqueleto"]:[sorte(["mumia","esqueleto"])];
+  return [...rep("lobo",l),...rep("cacador",c),...rep("bruxa",b),...rep("vampiro",v),...mortos,...rep("zumbi",z),...rep("aldeao",a)];
+}
+const PASSOS=[
+ ["inicio",7,"Anoiteceu. Todos fechem os olhos e batuquem na mesa."],
+ ["cacador",12,"Caçador, acorde. Comece a sua caça.","Caçador, durma."],
+ ["bruxa",12,"Bruxa, acorde. Preveja o futuro de alguém.","Bruxa, durma."],
+ ["lobo",14,"Lobisomens, acordem. Reconheçam a alcateia e olhem o cemitério.","Lobisomens, durmam."],
+ ["zumbi",20,"Zumbi, acorde. Escolha um corpo no cemitério.","Zumbi, durma."],
+ ["vampiro",25,"Vampiro, acorde. Escolha com quem trocar.","Vampiro, durma."]
+];
+const FIM_NOITE=PASSOS.reduce((s,p)=>s+p[1],0)*1000;
+function passoDe(m){
+  let t=agora()-m.t0;
+  for(let i=0;i<PASSOS.length;i++){t-=PASSOS[i][1]*1000;if(t<0)return i}
+  return PASSOS.length;
+}
+function falar(texto){
+  try{const u=new SpeechSynthesisUtterance(texto);u.lang="pt-BR";u.rate=.9;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase()==="pt-br");if(v)u.voice=v;
+    speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+function iniciarLobo(r){
+  const ids=ordem(r), c=mistura(baralho(ids.length)), cartas={},nomes={};
+  ids.forEach((id,i)=>{cartas[id]=c[i];nomes[id]=r.jogadores[id].nome});
+  r.estado="lobo";
+  r.lb={partida:(r.partidas=(r.partidas||0)+1),ids,nomes,orig:{...cartas},cartas,cemiterio:c.slice(ids.length),fase:"ver"};
+}
+function mudarLobo(fn){
+  const p=dados.lb.partida;
+  mudar(r=>{if(r.estado!=="lobo"||r.lb.partida!==p)return;if(fn(r,r.lb)===false)return;return r});
+}
+// ações da noite: cada uma vale uma vez e só na vez do personagem (com 2 s de folga)
+function naVez(m,passos){
+  if(m.fase!=="noite")return false;
+  const i=passoDe(m), j=passoDe({t0:m.t0+2000});
+  return passos.includes((PASSOS[i]||[])[0])||passos.includes((PASSOS[j]||[])[0]);
+}
+const anotar=(m,id,texto)=>{m.info=m.info||{};m.info[id]=[...(m.info[id]||[]),texto]};
+const viu=(m,id,onde,papel)=>{m.viu=m.viu||{};m.viu[id]=m.viu[id]||{};m.viu[id][onde]=papel};
+const fez=(m,chaveAcao)=>(m.fez||{})[chaveAcao];
+const marcar=(m,chaveAcao)=>{m.fez=m.fez||{};m.fez[chaveAcao]=true};
+// qual poder este jogador pode usar neste passo
+function poder(m,id,passo){
+  const o=m.orig[id], z=(m.zumbi||{})[id]; // z: personagem que o jogador assumiu como zumbi
+  if(passo==="cacador"||passo==="bruxa"||passo==="lobo"){if(o===passo)return passo}
+  if(passo==="zumbi"&&o==="zumbi"){if(!z)return "zumbi";if(["cacador","bruxa","lobo"].includes(z))return z}
+  if(passo==="vampiro"){
+    if(o==="vampiro"){if(!z)return "vampiro";if(z==="?")return "zumbi";if(["cacador","bruxa","lobo"].includes(z))return z}
+    if(o==="zumbi"&&z==="vampiro")return "vampiro";
+  }
+  return null;
+}
+const passosDe=(m,id,p)=>PASSOS.map(x=>x[0]).filter(x=>poder(m,id,x)===p);
+function agir(p,alvo){mudarLobo((r,m)=>{
+  const passos=passosDe(m,eu,p), k=eu+"_"+p;
+  if(!passos.length||fez(m,k)||!naVez(m,passos))return false;
+  if(p==="cacador"){
+    if(m.cemiterio[alvo]==="x")return false;
+    m.escondidas=[...(m.escondidas||[]),m.cemiterio[alvo]];m.cemiterio[alvo]="x";
+    anotar(m,eu,"Você escondeu uma carta do cemitério (sem ver).");
+  }else if(p==="bruxa"){
+    viu(m,eu,alvo,m.cartas[alvo]);anotar(m,eu,"Você viu: "+m.nomes[alvo]+" é "+rot(m.cartas[alvo])+".");
+  }else if(p==="zumbi"){
+    const nova=m.cemiterio[alvo]; if(nova==="x")return false;
+    m.cemiterio[alvo]="x";m.cartas[eu]=nova;m.zumbi=m.zumbi||{};m.zumbi[eu]=nova;
+    viu(m,eu,eu,nova);anotar(m,eu,"Como Zumbi, você virou "+rot(nova)+".");
+  }else if(p==="vampiro"){
+    const minha=m.cartas[eu]; let nova;
+    if(typeof alvo==="number"){nova=m.cemiterio[alvo];if(nova==="x")return false;m.cemiterio[alvo]=minha;
+      anotar(m,eu,"Você trocou com o cemitério e virou "+rot(nova)+".")}
+    else{nova=m.cartas[alvo];m.cartas[alvo]=minha;m.trocado=alvo;
+      anotar(m,eu,"Você trocou com "+m.nomes[alvo]+" e virou "+rot(nova)+".")}
+    m.cartas[eu]=nova;viu(m,eu,eu,nova);
+    if(nova==="zumbi"){m.zumbi=m.zumbi||{};m.zumbi[eu]="?"}
+  }
+  marcar(m,k);
+})}
+function apurarLobo(r,m){
+  const votos=m.votos||{}; if(!m.ids.every(id=>votos[id]))return;
+  const conta={};m.ids.forEach(id=>conta[id]=0);Object.values(votos).forEach(a=>{if(a in conta)conta[a]++});
+  if(m.ids.every(id=>conta[id]===1)){m.votos=null;m.empate=(m.empate||0)+1;m.fase="dia";m.ate=agora()+60000;return}
+  const max=Math.max(...Object.values(conta));
+  let mortos=m.ids.filter(id=>conta[id]===max);
+  const temLobo=m.ids.some(id=>m.cartas[id]==="lobo");
+  if(!temLobo){ // regra do manual: sem lobo na mesa, sai o segundo mais votado
+    const seg=Math.max(0,...Object.values(conta).filter(v=>v<max));
+    if(seg>0)mortos=m.ids.filter(id=>conta[id]===seg);
+  }
+  const papeis=mortos.map(id=>m.cartas[id]);
+  const cacadorVivo=m.ids.some(id=>m.cartas[id]==="cacador"&&!mortos.includes(id));
+  m.vencedor=papeis.includes("lobo")?"aldeoes":papeis.some(p=>timeDe(p)==="mortos")?"mortos":
+    cacadorVivo&&(m.escondidas||[]).includes("lobo")?"aldeoes":"lobos";
+  m.executados=mortos;m.fase="resultado";
+  m.ids.forEach(id=>{if(timeDe(m.cartas[id])===m.vencedor&&r.jogadores[id])r.jogadores[id].pontos+=1});
+}
+function tirarDoLobo(r,id){
+  const m=r.lb; if(m.fase==="resultado")return;
+  if(!m.ids.includes(id))return;
+  m.ids=m.ids.filter(x=>x!==id);
+  if(m.ids.length<3){r.estado="lobby";r.lb=null;return}
+  if(m.votos){delete m.votos[id];Object.keys(m.votos).forEach(v=>{if(m.votos[v]===id)delete m.votos[v]})}
+  if(m.fase==="voto")apurarLobo(r,m);
+}
+const anoitecer=()=>{
+  falar(PASSOS[0][2]); // precisa nascer do toque para o celular liberar a voz
+  passoFalado=dados.lb.partida+".0";
+  mudarLobo((r,m)=>{if(m.fase!=="ver")return false;m.fase="noite";m.t0=agora()});
+};
+const amanhecer=()=>mudarLobo((r,m)=>{if(m.fase!=="noite"||passoDe(m)<PASSOS.length)return false;
+  m.fase="dia";m.ate=agora()+r.config.discussao*60000});
+const irVotar=()=>mudarLobo((r,m)=>{if(m.fase!=="dia")return false;m.fase="voto"});
+let passoFalado="", passoVisto="", cartaAberta="";
+function relogioLobo(){
+  const m=dados&&dados.estado==="lobo"&&dados.lb; if(!m)return;
+  const sou=lider(dados)===eu;
+  if(m.fase==="noite"){
+    const i=passoDe(m), k=m.partida+"."+i;
+    if(k!==passoVisto){passoVisto=k;desenhar()}
+    if(sou&&k!==passoFalado){passoFalado=k;
+      const antes=i>0&&PASSOS[i-1][3]?PASSOS[i-1][3]+" ":"";
+      falar(antes+(i<PASSOS.length?PASSOS[i][2]:"Amanheceu! Todos abram os olhos."))}
+    if(i>=PASSOS.length&&agora()>=m.t0+FIM_NOITE+(sou?0:3000))amanhecer();
+  }
+  if(m.fase==="dia"&&agora()>=m.ate+(sou?0:3000))irVotar();
+}
+// desenho da mesa
+function mesa(m,{jogador,carta,abertas={}}={}){
+  const d=el("div",null,"mesa");
+  const peca=(alvo,papel,legenda,acao,classe)=>{
+    const b=botao(null,acao,"carta "+(classe||"")+(papel?" aberta":""));b.dataset.alvo=alvo;b.disabled=!acao;
+    b.append(el("span",papel?PAPEIS[papel][0]:"🌙","face"),el("span",papel?PAPEIS[papel][1]:"","papel"));
+    if(legenda)b.append(legenda);return b;
+  };
+  // mesa redonda: você fica embaixo e os outros em volta, na mesma ordem
+  const n=m.ids.length, k=Math.max(0,m.ids.indexOf(eu));
+  d.style.height=(n<=5?350:n<=8?410:550)+"px";
+  d.append(el("div",null,"tampo"));
+  m.ids.forEach((_,i)=>{
+    const id=m.ids[(k+i)%n], ang=Math.PI/2+2*Math.PI*i/n, j=dados.jogadores[id]||{};
+    const l=el("span",null,"dono");l.append(chip(j),el("span",id===eu?"você":m.nomes[id]));
+    const b=peca(id,abertas[id],l,jogador&&id!==eu?()=>jogador(id):null,"lugar"+(id===eu?" minha":""));
+    b.style.left="calc(50% + (50% - 30px) * "+Math.cos(ang).toFixed(4)+")";
+    b.style.top="calc(50% + (50% - 40px) * "+Math.sin(ang).toFixed(4)+")";
+    d.append(b);
+  });
+  const centro=el("div",null,"centro"), meio=el("div",null,"cemiterio");
+  m.cemiterio.forEach((p,i)=>meio.append(p==="x"?el("div",null,"vaga"):peca(i,abertas["c"+i],null,carta?()=>carta(i):null)));
+  centro.append(el("div","🪦 Cemitério","titulo"),meio);d.append(centro);
+  return d;
+}
+function telaPoder(c,m,p){
+  const feito=p!=="lobo"&&fez(m,eu+"_"+p), abertas={...((m.viu||{})[eu]||{})};
+  const texto={lobo:"",cacador:"Toque em uma carta do cemitério para esconder.",zumbi:"Toque no corpo que vai tomar.",
+    bruxa:"Toque em quem você quer ver.",vampiro:"Toque em um jogador ou no cemitério para trocar, ou não faça nada."}[p];
+  c.append(el("h2",rot(p)+", é a sua vez"));
+  if(p==="lobo"){
+    const outros=m.ids.filter(id=>id!==eu&&m.orig[id]==="lobo");
+    outros.forEach(id=>abertas[id]="lobo");abertas[eu]="lobo";
+    m.cemiterio.forEach((x,i)=>{if(x!=="x")abertas["c"+i]=x});
+    c.append(el("p",outros.length?"Sua alcateia: "+outros.map(id=>m.nomes[id]).join(", "):"Você não vê outro lobo."),mesa(m,{abertas}));
+    return;
+  }
+  c.append(el("p",feito?((m.info||{})[eu]||[]).slice(-1)[0]||"Feito.":texto));
+  const usaJogador=!feito&&(p==="bruxa"||p==="vampiro"), usaCemiterio=!feito&&p!=="bruxa";
+  c.append(mesa(m,{abertas,jogador:usaJogador?id=>agir(p,id):null,carta:usaCemiterio?i=>agir(p,i):null}));
+  if(feito)c.append(el("p","Feche os olhos.","mut"));
+}
+function minhaCarta(c,m){
+  const marca=sala+m.partida, aberta=cartaAberta===marca;
+  if(aberta){
+    c.append(el("div",rot(m.orig[eu]),"filme"),el("p",PAPEIS[m.orig[eu]][2],"mut"));
+    ((m.info||{})[eu]||[]).forEach(t=>c.append(el("p",t)));
+    if(m.fase!=="ver"&&m.trocado===eu)c.append(el("h2","🧛 Sua carta foi trocada! Agora você é "+rot(m.cartas[eu])));
+  }
+  c.append(botao(aberta?"🙈 Esconder":"👀 Ver minha carta",()=>{cartaAberta=aberta?"":marca;desenhar()},aberta?"sec":""));
+}
+function telaLobo(){
+  const r=dados,m=r.lb,nome=id=>m.nomes[id]||"…",lid=lider(r)===eu,joga=m.ids.includes(eu);
+  const c=card();
+  if(!joga&&m.fase!=="resultado"){c.append(el("p","Partida em andamento. Você entra na próxima."));return [c]}
+  if(m.fase==="ver"){
+    c.append(el("h2","Veja sua carta em segredo"));minhaCarta(c,m);
+    const prontos=Object.keys(m.prontos||{}).length;
+    if(!(m.prontos||{})[eu])c.append(botao("✔ Já vi",()=>{cartaAberta="";mudarLobo((r,x)=>{x.prontos=x.prontos||{};x.prontos[eu]=true})},"sec"));
+    c.append(el("div",prontos+" de "+m.ids.length+" já viram","mut"));
+    if(lid)c.append(el("p","Deixe este celular no meio da mesa, com o volume alto.","mut"),botao("🌙 Anoitecer",()=>{cartaAberta="";anoitecer()}));
+  }else if(m.fase==="noite"){
+    const i=passoDe(m), passo=(PASSOS[i]||[])[0], p=passo&&poder(m,eu,passo);
+    if(p)telaPoder(c,m,p);
+    else c.append(el("div","😴","filme"),el("p","Olhos fechados. Ouça o narrador."),botao("Toque para disfarçar",()=>{},"sec"));
+  }else if(m.fase==="dia"){
+    c.append(el("h2",m.empate?"Cada um levou um voto: conversem de novo":"☀️ Amanheceu! Quem é o Lobisomem?"),contagem(m.ate));
+    minhaCarta(c,m);
+    if(lid)c.append(botao("Ir para a votação",irVotar,"sec"));
+  }else if(m.fase==="voto"){
+    c.append(el("h2","Quem deve ser executado?"));
+    if(!(m.votos||{})[eu])c.append(el("p","Toque em uma pessoa."),mesa(m,{jogador:id=>{if(confirm("Votar em "+nome(id)+"?"))mudarLobo((r,x)=>{
+      if(x.fase!=="voto")return false;x.votos=x.votos||{};x.votos[eu]=id;apurarLobo(r,x)})}}));
+    else c.append(el("p","Voto guardado."));
+    c.append(el("div",Object.keys(m.votos||{}).length+" de "+m.ids.length+" votaram","mut"));
+  }else{
+    const titulo={aldeoes:"🧑‍🌾 Os Aldeões venceram!",lobos:"🐺 Os Lobisomens venceram!",mortos:"⚰️ Os Mortos venceram!"};
+    c.append(el("h2",titulo[m.vencedor]),el("p","Executado: "+m.executados.map(id=>nome(id)+" ("+rot(m.cartas[id])+")").join(", ")));
+    m.ids.forEach(id=>c.append(el("p",nome(id)+": "+rot(m.cartas[id])+(m.cartas[id]!==m.orig[id]?" (começou "+PAPEIS[m.orig[id]][1]+")":"")+" · votou em "+nome((m.votos||{})[id]),"mut")));
+    c.append(el("p","Cemitério: "+(m.cemiterio.filter(x=>x!=="x").map(rot).join(" · ")||"vazio"),"mut"));
+    if(m.escondidas)c.append(el("p","Escondido pelo Caçador: "+m.escondidas.map(rot).join(" · "),"mut"));
+    if(lid)c.append(botao("🔁 Jogar de novo",()=>comecar({...r.config})),botao("Voltar ao lobby",voltarLobby,"sec"));
+    else c.append(el("div","Aguardando o líder…","mut"));
+  }
+  return [c];
+}
+function opcoesLobo(){
+  const n=ordem(dados).length, d=el("div");
+  if(BARALHO[n]){const q={};baralho(n).forEach(p=>{const k=n<5&&timeDe(p)==="mortos"?"💀 Múmia ou Esqueleto":rot(p);q[k]=(q[k]||0)+1});
+    d.append(el("div","Cartas para "+n+": "+Object.entries(q).map(([k,v])=>v+" "+k).join(", "),"mut"))}
+  d.append(botao("🔊 Testar a voz do narrador",()=>falar("Anoiteceu. Todos fechem os olhos."),"sec"));
+  return d;
+}
 const app=document.getElementById("app");
 const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -578,11 +835,13 @@ function proximaVez(r){
 }
 function comecar(config){
   mudar(r=>{
-    const o=ordem(r); if(o.length<minimo(config.jogo))return;
+    const o=ordem(r); if(o.length<minimo(config.jogo)||(config.jogo==="lobo"&&o.length>12))return;
     if(temEquipes(config.jogo)&&r.equipes&&!timesOk(r,config.jogo))return;
     o.forEach(id=>r.jogadores[id].pontos=0);
     r.config=config; r.ultimo=null;
-    if(config.jogo==="provavel"){
+    if(config.jogo==="lobo"){
+      iniciarLobo(r);
+    } else if(config.jogo==="provavel"){
       iniciarProvavel(r);
     } else if(config.jogo==="caca"){
       r.estado="caca"; r.cc=novaCaca(r,0);
@@ -603,7 +862,7 @@ function comecar(config){
     return r;
   });
 }
-function voltarLobby(){mudar(r=>{r.estado="lobby";r.q=null;r.imp=null;r.mp=null;r.cc=null;r.ultimo=null;return r})}
+function voltarLobby(){mudar(r=>{r.estado="lobby";r.q=null;r.imp=null;r.mp=null;r.cc=null;r.lb=null;r.ultimo=null;return r})}
 const doTime=(r,t)=>ordem(r).filter(id=>r.jogadores[id].time===t);
 const timesOk=(r,jogo)=>[0,1].every(t=>doTime(r,t).length>=(jogo==="mimica"?2:1));
 function alternarEquipes(){mudar(r=>{
@@ -626,6 +885,7 @@ function remover(id){
     }
     if(r.estado==="impostor")tirarDoImpostor(r,id);
     if(r.estado==="provavel")tirarDoProvavel(r,id);
+    if(r.estado==="lobo")tirarDoLobo(r,id);
     if(r.estado==="caca"&&r.cc.fila)r.cc.fila=r.cc.fila.filter(x=>x!==id);
     if(r.estado==="quem"){
       if(r.q.quem===id)r.q.quem=null;
@@ -828,7 +1088,7 @@ function telaImpostor(){
 }
 
 const temEquipes=j=>["mimica","quem","caca"].includes(j);
-const minimo=j=>j==="impostor"||j==="provavel"?3:2;
+const minimo=j=>["impostor","provavel","lobo"].includes(j)?3:2;
 const NIVEIS={leve:"😄 Leve",adulto:"🍻 +18",hard:"🔥 Hardcore"};
 const mistura=l=>{const a=[...l];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function ineditas(r,lista,qtd){ // evita repetir na mesma sala
@@ -1003,16 +1263,17 @@ function convite(){
   return card(el("div","Sala "+sala,"mut"),b);
 }
 function rodape(){
-  const f=[placar(true),convite()];
+  const noite=dados.estado==="lobo"&&dados.lb.fase==="noite";
+  const f=noite?[]:[placar(true),convite()];
   if(lider(dados)!==eu)f.push(botao("O líder sumiu? Assumir a liderança",()=>{
     if(confirm("Assumir a liderança da sala?"))mudar(r=>{r.host=eu;return r})},"link"));
-  else if(["mimica","quem","impostor","caca","provavel"].includes(dados.estado))f.push(botao("Encerrar partida",()=>{
+  else if(["mimica","quem","impostor","caca","provavel","lobo"].includes(dados.estado))f.push(botao("Encerrar partida",()=>{
     if(confirm("Encerrar e voltar ao lobby?"))voltarLobby()},"sec"));
   f.push(botao(ler("mudo")==="1"?"🔕 Som e vibração desligados":"🔔 Som e vibração ligados",()=>{guardar("mudo",ler("mudo")==="1"?"0":"1");desenhar()},"link"));
   f.push(botao("🚪 Sair do jogo",sair,"sec"));
   return f;
 }
-const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0],palavras:3,cat:"Todas",qtd:10,niveis:["adulto"],itens:10};
+const escolha={jogo:"mimica",rodadas:3,perguntas:10,tema:TEMAS[0],palavras:3,cat:"Todas",qtd:10,niveis:["adulto"],itens:10,discussao:5};
 function seletor(valores,atual,rotulo,mudou){
   const g=el("div",null,"grade");
   valores.forEach(v=>g.append(botao(rotulo(v),()=>{mudou(v);desenhar()},v===atual?"":"sec")));
@@ -1045,7 +1306,7 @@ function telaLobby(){
   const extras=[...(dados.equipes?[cartaoTimes()]:[]),cartaoFrases(),cartaoPerfil()];
   if(lider(dados)!==eu)return [card(el("strong","Lobby"),el("p","Aguardando "+dados.jogadores[lider(dados)].nome+" escolher o jogo e começar.")),...extras];
   const c=card(el("strong","Escolha o jogo"),
-    seletor(["mimica","quem","impostor","provavel","caca"],escolha.jogo,v=>({mimica:"🎭 Mímica",quem:"❓ Quem Sou Eu",impostor:"🕵️ Impostor",provavel:"👀 Mais Provável",caca:"🏃 Caça-objetos"})[v],v=>escolha.jogo=v));
+    seletor(["mimica","quem","impostor","provavel","caca","lobo"],escolha.jogo,v=>({mimica:"🎭 Mímica",quem:"❓ Quem Sou Eu",impostor:"🕵️ Impostor",provavel:"👀 Mais Provável",caca:"🏃 Caça-objetos",lobo:"🐺 Lobisomem"})[v],v=>escolha.jogo=v));
   if(escolha.jogo==="mimica")c.append(el("p","Rodadas (cada um joga uma vez por rodada)"),seletor([3,5,10],escolha.rodadas,v=>v,v=>escolha.rodadas=v));
   else if(escolha.jogo==="impostor")c.append(el("p","Palavras na partida (mínimo de 3 pessoas)"),seletor([1,3,5],escolha.palavras,v=>v,v=>escolha.palavras=v),
     el("p","Categoria"),seletor(CATS_IMP,escolha.cat,v=>v,v=>escolha.cat=v));
@@ -1053,12 +1314,14 @@ function telaLobby(){
     el("div",resumoFrases(),"mut"),
     el("p","Níveis (pode marcar mais de um)"),marcarNiveis());
   else if(escolha.jogo==="caca")c.append(el("p","Objetos (a cada 5, um bônus que vale 2)"),seletor([5,10,15],escolha.itens,v=>v,v=>escolha.itens=v));
+  else if(escolha.jogo==="lobo")c.append(el("p","Minutos de discussão (3 a 12 pessoas)"),seletor([1,3,5],escolha.discussao,v=>v,v=>escolha.discussao=v),opcoesLobo());
   else c.append(el("p","Perguntas"),seletor([10,20],escolha.perguntas,v=>v,v=>escolha.perguntas=v),
     el("p","Tema"),seletor(TEMAS,escolha.tema,v=>v,v=>escolha.tema=v));
   const imp=!temEquipes(escolha.jogo), min=minimo(escolha.jogo);
   if(!imp)c.append(el("p","Modo equipes"),botao(dados.equipes?"👥 Ligado":"Desligado",alternarEquipes,dados.equipes?"":"sec"));
   let aviso="";
   if(ordem(dados).length<min)aviso="Esperando mais jogadores…";
+  else if(escolha.jogo==="lobo"&&ordem(dados).length>12)aviso="O máximo é de 12 pessoas";
   else if(escolha.jogo==="provavel"&&!escolha.niveis.length)aviso="Marque pelo menos um nível";
   else if(!imp&&dados.equipes&&!timesOk(dados,escolha.jogo))aviso=escolha.jogo==="mimica"?"Cada time precisa de 2 pessoas":"Cada time precisa de 1 pessoa";
   else if(!imp&&dados.equipes&&doTime(dados,0).length!==doTime(dados,1).length)c.append(el("p","Times desiguais: o maior pode fazer mais pontos.","mut"));
@@ -1150,14 +1413,15 @@ function desenhar(){
   guardar("ultimaSala",sala);
   const e=dados.estado||"lobby";
   const digitando=document.activeElement===campoFrase; // antes de o campo mudar de lugar
-  const tela=e==="mimica"?telaMimica():e==="quem"?telaQuem():e==="impostor"?telaImpostor():e==="provavel"?telaProvavel():e==="caca"?telaCaca():e==="fim"?telaFim():telaLobby();
+  const tela=e==="mimica"?telaMimica():e==="quem"?telaQuem():e==="impostor"?telaImpostor():e==="provavel"?telaProvavel():e==="caca"?telaCaca():e==="lobo"?telaLobo():e==="fim"?telaFim():telaLobby();
   if(e!=="lobby")manterTela();
   const vezDe=e==="mimica"&&dados.vez===eu?"m"+dados.turno:e==="impostor"&&dados.imp.fase==="dicas"&&dados.imp.ids[dados.imp.vez]===eu?"i"+dados.imp.n+"."+dados.imp.rodada:"";
   if(vezDe&&vezDe!==ultimaVez)avisar(2);
   ultimaVez=vezDe;
   app.replaceChildren(...tela,...rodape());
   if(digitando&&campoFrase.isConnected)campoFrase.focus();
-  const marca=e+"|"+dados.turno+"|"+(dados.q&&dados.q.n)+"|"+(e==="mimica"&&dados.vez===eu?meuTurno().fase+meuTurno().cat:"")+(dados.imp?dados.imp.n+dados.imp.fase:"")+(dados.mp?dados.mp.partida+dados.mp.fase+dados.mp.n+"."+dados.mp.k:"")+(dados.cc?dados.cc.n+dados.cc.fase:"");
+  const marca=e+"|"+dados.turno+"|"+(dados.q&&dados.q.n)+"|"+(e==="mimica"&&dados.vez===eu?meuTurno().fase+meuTurno().cat:"")+(dados.imp?dados.imp.n+dados.imp.fase:"")+(dados.mp?dados.mp.partida+dados.mp.fase+dados.mp.n+"."+dados.mp.k:"")+(dados.cc?dados.cc.n+dados.cc.fase:"")+(dados.lb?dados.lb.partida+dados.lb.fase:"");
+  document.body.classList.toggle("noite",e==="lobo"&&dados.lb.fase==="noite");
   if(marca!==ultimaTela){ultimaTela=marca;scrollTo(0,0)}
 }
 function entrada(){
@@ -1196,6 +1460,7 @@ function ouvir(){
 }
 // relógio: atualiza contagens e aplica o que acontece quando o tempo acaba
 setInterval(()=>{
+  if(dados&&dados.jogadores&&dados.jogadores[eu])relogioLobo();
   app.querySelectorAll("[data-ate]").forEach(d=>d.textContent=Math.max(0,Math.ceil((d.dataset.ate-agora())/1000))+" s");
   const d=app.querySelector("[data-ate]");
   if(d){const s=Math.ceil((d.dataset.ate-agora())/1000);if(s<=3&&s>0&&apitou!==+d.dataset.ate&&((dados.estado==="mimica"&&dados.vez===eu)||(dados.q&&dados.q.quem===eu))){apitou=+d.dataset.ate;avisar(1)}}
